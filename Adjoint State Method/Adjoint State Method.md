@@ -8,7 +8,7 @@
 $$
 \begin{aligned}
 \min_v & \quad J(u, v) \\
-\text{s.t.} & \quad B(u;v) = 0
+\text{s.t.} & \quad B(u;v) = 0 
 \end{aligned} \tag{1}
 $$
 其中 $J$ 是目标泛函，$B$ 是与参函数 $v$ 相关的**线性**约束泛函，$u,v$ 是自由函数。此类优化常用于反问题建模，或者正问题求解。例如正问题中，$J$ 是PDE弱形式导出的泛函积分，$B$ 是PDE边界条件，$v$ 是方程的解，$u$ 是方程的参函数。反问题中 $u,v$ 的地位互换。设满足约束条件的 $u=u_v$，代入目标函数即有 $j(v) = J(u_v, v)$。
@@ -61,10 +61,9 @@ d_v j(v; \delta_v) = d_v L(u, v, \lambda; \delta_v) |_{u=u_v,\lambda = \lambda_v
 $$
 上式中 Lagrange 泛函对 $v$ 求导时应当将 $u,\lambda$ 看作常函数。$u_v$ 从约束方程 $B(u;v)=0$ 中解出，**伴随状态** $\lambda_v$ 从方程 $(5)$ 中解出。
 
-
-
 > 参考资料：
 >
 > 1. https://en.wikipedia.org/wiki/Adjoint_state_method
 > 2. https://en.wikipedia.org/wiki/Gateaux_derivative
 > 3. Plessix, R.-E. A review of the adjoint-state method for computing the gradient of a functional with geophysical applications. *Geophysical Journal International* **167**, 495–503 (2006).
+
