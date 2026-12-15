@@ -1,0 +1,1488 @@
+% !TeX program = xelatex
+% 在本目录执行两次 xelatex agent-harness-zju.tex，生成演示 PDF。
+% 每个 frame 对应 PPTX 的一页。文字、表格和流程线可在本文件中编辑；
+% 产品截图、原图及逐页备注位于 agent-harness-assets/。
+\RequirePackage{fix-cm}
+\documentclass[aspectratio=169,10pt]{ctexbeamer}
+\usetheme{zju}
+\usetikzlibrary{arrows.meta}
+\usepackage{graphicx,fancyvrb}
+\XeTeXgenerateactualtext=1 % 保留复制到剪贴板的引号、短横线及间隔号。
+\AtBeginSection[]{}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{background}{}
+
+% 优先使用 PowerPoint 原稿中的字体。未安装这些字体时使用 TeX 自带字体。
+\IfFontExistsTF{Microsoft YaHei}{%
+  \setsansfont{Microsoft YaHei}[BoldFont=Microsoft YaHei Bold,ItalicFont=Microsoft YaHei,ItalicFeatures={FakeSlant=.17},Ligatures={TeXOff,NoCommon}]
+  \setCJKsansfont{Microsoft YaHei}[BoldFont=Microsoft YaHei Bold]
+}{\setsansfont{TeX Gyre Heros}\setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Ligatures={TeXOff,NoCommon}]}{\setmonofont{Latin Modern Mono}}
+\IfFontExistsTF{Arial}{\newfontfamily\LatinArial{Arial}}{\newcommand{\LatinArial}{\sffamily}}
+% 等宽代码中的汉字需单独选择 CJK 字体，避免跟随打字机体切换到仿宋。
+\IfFontExistsTF{Microsoft JhengHei}{\newCJKfontfamily\SlideJheng{Microsoft JhengHei}}{\newcommand{\SlideJheng}{\sffamily}}
+\IfFontExistsTF{Yu Gothic}{\newCJKfontfamily\SlideYu{Yu Gothic}}{\newcommand{\SlideYu}{\sffamily}}
+\xeCJKsetup{PunctStyle=plain,CJKspace=true,CJKglue={\hskip 0pt},CJKecglue={\hskip 0pt}}
+\title{AI Agent 与 Agent Harness}
+\author{Junsong Zhang}
+\institute{浙江大学数学科学学院}
+\date{2026\ 年\ 12\ 月\ 11\ 日}
+\hypersetup{pdftitle={AI Agent 与 Agent Harness},pdfauthor={Junsong Zhang},hidelinks}
+\definecolor{Deck156082}{HTML}{156082}
+\definecolor{DeckInk}{HTML}{18212B}
+\definecolor{DeckLabel}{HTML}{23527D}
+\definecolor{LinkInk}{HTML}{467886}
+\definecolor{Deck4778A3}{HTML}{4778A3}
+\definecolor{DeckMuted}{HTML}{4D5C6D}
+\definecolor{Deck527BA3}{HTML}{527BA3}
+\definecolor{Deck7F7F7F}{HTML}{7F7F7F}
+\definecolor{TableRule}{HTML}{D9E1E9}
+\definecolor{DeckDCE3E9}{HTML}{DCE3E9}
+\definecolor{DeckDCEAF8}{HTML}{DCEAF8}
+\definecolor{SectionPale}{HTML}{DEEBF8}
+\definecolor{BlueWhite}{HTML}{E0ECF6}
+\definecolor{DeckE5EEF8}{HTML}{E5EEF8}
+\definecolor{DeckE7EFF8}{HTML}{E7EFF8}
+\definecolor{DeckEBF2F9}{HTML}{EBF2F9}
+\definecolor{CodeWash}{HTML}{EFF4F8}
+\definecolor{DeckF0F5FA}{HTML}{F0F5FA}
+\definecolor{DeckF1F5F8}{HTML}{F1F5F8}
+\definecolor{DeckF1F5F9}{HTML}{F1F5F9}
+\definecolor{TableWash}{HTML}{F4F7FA}
+\definecolor{CoverPaper}{HTML}{F9F9F7}
+\definecolor{DeckFF0000}{HTML}{FF0000}
+\input{agent-harness-assets/speaker-notes}
+\newcommand{\speak}[1]{\note{\csname seminarNotes#1\endcsname}}
+
+% 16:9 画布为 160 × 90 mm；原点在左上角，向右、向下分别为正。
+% 文字位置取首行基线。字号和行距使用 bp（PostScript 点）。
+% 同一文本框用 \Line 分行；\LineGap 调整段间距。
+% 画布最后统一放置页码，深蓝色章节页和结束页用白色。
+\newenvironment{SlideCanvas}[1][ZJUBlue]{%
+  \def\slideNumberColor{#1}%
+  \begin{tikzpicture}[remember picture,overlay,inner sep=0pt,outer sep=0pt]
+    \begin{scope}[shift={(current page.north west)},x=1mm,y=-1mm]
+}{%
+      \node[anchor=base east,text=\slideNumberColor] at (155.665,88.296)
+        {\fontsize{6.531bp}{7.97bp}\selectfont\sffamily\bfseries
+         \insertframenumber/\inserttotalframenumber};
+    \end{scope}
+  \end{tikzpicture}}
+\newcommand{\SlideText}[6]{%
+  \begingroup
+    \def\slideY{#2}%
+    \def\Line##1{%
+      \node[anchor=base west] at (#1,\slideY) {\fontsize{#3bp}{#4bp}\selectfont#5##1};%
+      \pgfmathsetmacro{\slideY}{\slideY+(#4)*25.4/72}}%
+    \def\LineGap##1{\pgfmathsetmacro{\slideY}{\slideY+(##1)*25.4/72}}%
+    #6%
+  \endgroup}
+% 源码清单直接保留空格及引号，在各页前的 SaveVerbatim 中修改。
+\newcommand{\SlideCode}[6]{%
+  \node[anchor=base west] at (#1,#2) {%
+    \fontsize{#3bp}{#4bp}\selectfont\color{#5}\BUseVerbatim[baseline=t]{#6}};}
+\newcommand{\SlideBox}[5]{\fill[#5] (#1,#2) rectangle ++(#3,#4);}
+\newcommand{\SlideImage}[5]{%
+  \node[anchor=north west] at (#1,#2) {\includegraphics[width=#3mm,height=#4mm]{#5}};}
+\newcommand{\SlideRule}[7]{%
+  \draw[draw=#5,line width=#6bp,>={Triangle[length=1mm,width=1mm]},#7] (#1,#2) -- (#3,#4);}
+
+% 固定三列表格：起点、三列宽度、正文字号、单元格左右留白。
+% \TableHead 与 \TableRow 的第一个参数为该行高度（mm）。
+\newenvironment{SlideTable}[7]{%
+  \def\tableX{#1}\def\tableY{#2}\def\colA{#3}\def\colB{#4}\def\colC{#5}%
+  \def\tableSize{#6}\def\tablePad{#7}\def\rowFill{white}%
+}{}
+\newcommand{\TableLine}[7]{%
+  \pgfmathsetmacro{\cellX}{\tableX}%
+  \foreach \cw/\cv in {\colA/{#5},\colB/{#6},\colC/{#7}}{%
+    \draw[draw=TableRule,line width=.20bp,fill=#2] (\cellX,\tableY) rectangle ++(\cw,#1);
+    \node[anchor=west,align=left,text width={(\cw-2*\tablePad)*1mm}]
+      at ({\cellX+\tablePad},{\tableY+.5*#1}) {%
+        \fontsize{\tableSize bp}{\fpeval{1.23*\tableSize}bp}\selectfont
+        \sffamily\color{#3}#4\raggedright\cv\par};
+    \pgfmathsetmacro{\newCellX}{\cellX+\cw}\global\let\cellX\newCellX
+  }%
+  \pgfmathsetmacro{\nextY}{\tableY+#1}\let\tableY\nextY}
+\newcommand{\TableHead}[4]{\TableLine{#1}{ZJUBlue}{white}{\bfseries}{#2}{#3}{#4}}
+\newcommand{\TableRow}[4]{%
+  \TableLine{#1}{\rowFill}{DeckInk}{\mdseries}{#2}{#3}{#4}%
+  \def\whiteRow{white}\ifx\rowFill\whiteRow\def\rowFill{TableWash}\else\def\rowFill{white}\fi}
+\begin{document}
+
+
+
+% 01  AI Agent 与 Agent Harness
+\begin{frame}[plain,label=slide-1]
+\begin{SlideCanvas}
+  \SlideBox{0}{0}{160}{90}{CoverPaper}
+  \SlideBox{0}{0}{60}{90}{ZJUBlue}
+  \SlideImage{9.875}{7.375}{10}{10}{assets-zju/zju-emblem-white.pdf}
+  \SlideImage{24.412}{7.983}{30.926}{8.659}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{26.567}{9.222}{11.251}{\sffamily\bfseries\color{white}}{%
+    \Line{\insertinstitute}}
+  \SlideText{10.004}{31.362}{6.151}{7.504}{\sffamily\color{DeckDCEAF8}}{%
+    \Line{School of Mathematical Sciences}}
+  \SlideText{10.004}{76.446}{10.172}{12.409}{\sffamily\bfseries\color{white}}{%
+    \Line{\insertauthor}}
+  \SlideText{10.004}{82.117}{7.805}{9.522}{\sffamily\color{white}}{%
+    \Line{\insertdate}}
+  \SlideText{70.158}{21.437}{8.513}{10.386}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Research Seminar}}
+  \SlideText{69.908}{36.45}{24.118}{29.079}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{AI Agent\ 与}
+    \Line{Agent Harness}}
+\end{SlideCanvas}
+\speak{1}
+\end{frame}
+
+% 02  目录
+\begin{frame}[plain,label=slide-2]
+\begin{SlideCanvas}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{目录}}
+  \SlideText{12.004}{24.983}{10.63}{12.969}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{01}}
+  \SlideText{22.013}{24.9}{10.157}{12.392}{\sffamily\bfseries\color{LinkInk}}{%
+    \Line{\hyperlink{slide-3}{\underline{从\ LLM\ 调用到\ Agent}}}}
+  \SlideText{87.92}{24.775}{8.976}{10.951}{\sffamily\color{DeckMuted}}{%
+    \Line{模型如何根据工具结果选择下一步？}}
+  \SlideText{12.004}{34.367}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{02}}
+  \SlideText{22.013}{34.283}{10.157}{12.392}{\sffamily\bfseries\color{LinkInk}}{%
+    \Line{\hyperlink{slide-16}{\underline{记忆与上下文}}}}
+  \SlideText{87.92}{34.158}{8.976}{10.951}{\sffamily\color{DeckMuted}}{%
+    \Line{本轮调用应读入哪些历史记录？}}
+  \SlideText{12.004}{43.75}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{03}}
+  \SlideText{22.013}{43.667}{10.172}{12.409}{\sffamily\bfseries\color{LinkInk}}{%
+    \Line{\hyperlink{slide-21}{\underline{Agent Harness\ 的职责与验收}}}}
+  \SlideText{87.92}{43.542}{8.976}{10.951}{\sffamily\color{DeckMuted}}{%
+    \Line{写入中断后，怎样确认外部状态？}}
+  \SlideText{12.004}{53.133}{10.644}{12.986}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{04}}
+  \SlideText{22.013}{53.05}{10.172}{12.409}{\sffamily\bfseries\color{LinkInk}}{%
+    \Line{\hyperlink{slide-34}{\underline{四款代表性\ Agent\ 的设计取舍}}}}
+  \SlideText{87.92}{52.925}{8.991}{10.968}{\sffamily\color{DeckMuted}}{%
+    \Line{四种\ Agent\ 各把哪项能力放在首位？}}
+  \SlideText{12.004}{62.517}{10.644}{12.986}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{05}}
+  \SlideText{22.013}{62.433}{10.172}{12.409}{\sffamily\bfseries\color{LinkInk}}{%
+    \Line{\hyperlink{slide-39}{\underline{发展方向}}}}
+  \SlideText{87.92}{62.308}{8.986}{10.963}{\sffamily\color{DeckMuted}}{%
+    \Line{协作、运行、治理、应用与自我改进}}
+  \SlideText{12.004}{71.9}{10.644}{12.986}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{06}}
+  \SlideText{22.013}{71.817}{10.167}{12.404}{\sffamily\bfseries\color{LinkInk}}{%
+    \Line{\hyperlink{slide-45}{\underline{Orca\ 中的并行开发与多\ Agent\ 协作}}}}
+  \SlideText{87.92}{71.692}{8.991}{10.968}{\sffamily\color{DeckMuted}}{%
+    \Line{工作区隔离、任务交接与\ Bot\ 群组}}
+\end{SlideCanvas}
+\speak{2}
+\end{frame}
+
+\section{从 LLM 调用到 Agent}
+
+% 03  从 LLM 调用到 Agent
+\begin{frame}[plain,label=slide-3]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{33.028}{7.332}{8.945}{\sffamily\bfseries\color{SectionPale}}{%
+    \Line{章节\hspace*{1.662mm}/\hspace*{1.604mm}01}}
+  \SlideText{10.004}{45.85}{22.984}{28.271}{\sffamily\bfseries\color{white}}{%
+    \Line{从\ LLM\ 调用到\ Agent}}
+  \SlideText{10.004}{60.558}{9.685}{11.816}{\sffamily\color{BlueWhite}}{%
+    \Line{从文本与上下文开始，依次加入对话历史、工具动作和环境观察等Agent组件。}}
+\end{SlideCanvas}
+\speak{3}
+\end{frame}
+
+% 04  单次 LLM 推理
+\begin{frame}[plain,label=slide-4]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{单次\ LLM\ 推理}}
+  \SlideImage{12}{26.979}{86.715}{45.975}{agent-harness-assets/transformer-edited.png}
+  \SlideText{101.925}{29.903}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{一次调用}}
+  \SlideImage{99.125}{34.471}{49.75}{19.808}{agent-harness-assets/single-call.png}
+  \SlideText{100.425}{62.683}{8.986}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{2017\ 年提出的\ Transformer\ 为后}
+    \Line{续架构奠定基础。模型可以逐个生}
+    \Line{成后续\ token。}}
+\end{SlideCanvas}
+\speak{4}
+\end{frame}
+
+% 05  对话式 LLM 与 Agent
+\begin{frame}[plain,label=slide-5]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{对话式\ LLM\ 与\ Agent}}
+  \SlideText{12.004}{26.025}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{对话式助手}}
+  \SlideText{12.004}{32.528}{8.991}{10.644}{\sffamily\color{DeckInk}}{%
+    \Line{2022\ 年\ 11\ 月\ 30\ 日，ChatGPT\ 研究预览版}
+    \Line{向公众开放，用户可以在同一会话中继续提问。}}
+  \SlideText{83.792}{26.025}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{围绕目标执行任务}}
+  \SlideText{83.792}{32.528}{8.991}{10.644}{\sffamily\color{DeckInk}}{%
+    \Line{2023\ 年\ 3\ 月，AutoGPT\ 开源。程序可读写文}
+    \Line{件、浏览网页，把操作结果带回后续调用。}}
+  \SlideImage{11.875}{48.705}{67.467}{19.969}{agent-harness-assets/deepseek-chat.png}
+  \SlideImage{83.875}{40.619}{67.904}{36.428}{agent-harness-assets/workbuddy.png}
+\end{SlideCanvas}
+\speak{5}
+\end{frame}
+
+% 06  多轮对话（Q&A Bot）
+\begin{SaveVerbatim}{Code06A}
+working_context = [
+    system_prompt,
+    recent_chat_history,
+    user_prompt,
+]
+answer = LLM(working_context)
+\end{SaveVerbatim}
+\begin{frame}[plain,label=slide-6]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{多轮对话（Q\&A Bot）}}
+  \SlideText{12.004}{28.775}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{本轮输入}}
+  \SlideBox{12}{33.875}{61}{32.5}{CodeWash}
+  \SlideCode{13.883}{38.37}{8.518}{10.167}{DeckInk}{Code06A}
+  \SlideImage{82.436}{21.875}{64.379}{20.625}{agent-harness-assets/chat-context.png}
+  \SlideImage{85.713}{44.5}{57.823}{30.375}{agent-harness-assets/messages.png}
+  \SlideText{12.258}{79.367}{7.087}{8.646}{\sffamily\color{DeckMuted}}{%
+    \Line{2022\ 年\ 11\ 月的对话式产品ChatGPT把连续问答带给了广泛用户。}}
+\end{SlideCanvas}
+\speak{6}
+\end{frame}
+
+% 07  思维链与模型的思考模式
+\begin{frame}[plain,label=slide-7]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{思维链与模型的思考模式}}
+  \SlideText{12.004}{28.15}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{从提示到后训练}}
+  \SlideText{12.004}{34.658}{8.976}{10.644}{\sffamily\color{DeckInk}}{%
+    \Line{2022\ 年\ 1\ 月的\ CoT\ 工作考察了中间推理步骤。}
+    \Line{后续模型也通过训练改善多步推理。}}
+  \SlideText{12.004}{54.175}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{模型实现的差异}}
+  \SlideText{12.004}{60.683}{8.976}{10.63}{\sffamily\color{DeckInk}}{%
+    \Line{以\ DeepSeek-R1\ 和\ V3.1\ 为例，V3.1\ 支持在}
+    \Line{同一模型中切换思考与非思考模式。}}
+  \SlideText{83.667}{28.15}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{输入尾部的控制标记}}
+  \SlideText{83.667}{34.658}{8.976}{10.644}{\sffamily\color{DeckInk}}{%
+    \Line{在示例中，助手前缀分别以\ <think>\ 和}
+    \Line{</think>\ 收尾。}}
+  \SlideImage{83.125}{50.145}{65}{9.335}{agent-harness-assets/effort-encoding.png}
+  \SlideText{83.417}{67.562}{8.282}{9.935}{\sffamily\color{LinkInk}}{%
+    \Line{\href{https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/main/encoding/README.md}{\underline{图中是另一份编码示例中的数值型推理强度，具体}}}
+    \Line{\href{https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/main/encoding/README.md}{\underline{格式取决于模型版本。}}}}
+\end{SlideCanvas}
+\speak{7}
+\end{frame}
+
+% 08  用自然语言设置推理强度
+\begin{frame}[plain,label=slide-8]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{用自然语言设置推理强度}}
+  \SlideText{12.004}{25.4}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{DeepSeek V4-Pro\ 的两段输入提示示例}}
+  \SlideText{12.004}{35.783}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Absolute maximum}}
+  \SlideText{12.004}{42.288}{8.991}{15.961}{\sffamily\color{DeckInk}}{%
+    \Line{“Absolute maximum with no shortcuts}\LineGap{-5.322}
+    \Line{permitted.”}\LineGap{5.322}
+    \Line{要求拆解问题、测试假设，并检查候选解。}}
+  \SlideText{83.542}{35.783}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Beyond maximum}}
+  \SlideText{83.542}{42.288}{8.991}{15.961}{\sffamily\color{DeckInk}}{%
+    \Line{“Beyond maximum\ —\ exhaustive,}\LineGap{-5.322}
+    \Line{relentless, and uncompromising.”}\LineGap{5.322}
+    \Line{要求从多个角度独立验证，复查假设与错误。}}
+  \SlideText{12.258}{78.492}{7.087}{8.646}{\sffamily\color{LinkInk}}{%
+    \Line{\href{https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813/blob/main/encoding/README.md\#reasoning-effort}%
+      {\underline{https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813/blob/main/encoding/README.md\#reasoning-effort}}}}
+\end{SlideCanvas}
+\speak{8}
+\end{frame}
+
+% 09  Agent Loop：把工具观察带回下一轮
+\begin{SaveVerbatim}{Code09A}
+while not finished:
+    response = model(context)
+    if not response.has_action:
+        return response.answer
+    action = response.action
+    obs = environment.execute(action)
+    context.append((action, obs))
+\end{SaveVerbatim}
+\begin{frame}[plain,label=slide-9]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Agent Loop：把工具观察带回下一轮}}
+  \SlideText{12.004}{26.025}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{一次循环的伪代码}}
+  \SlideBox{12}{29.75}{67.75}{34.25}{CodeWash}
+  \SlideCode{13.883}{33.992}{7.795}{9.454}{DeckInk}{Code09A}
+  \SlideImage{81.625}{29.75}{74.78}{36.213}{agent-harness-assets/react-loop.png}
+  \SlideText{12.004}{72.233}{8.518}{10.169}{\sffamily\color{DeckInk}}{%
+    \Line{WebGPT（2021）通过模仿与人类反馈学习操作文本浏览器。}
+    \Line{ReAct（2022）交替组织推理、动作与观察，允许模型根据结果改查或作答。}}
+\end{SlideCanvas}
+\speak{9}
+\end{frame}
+
+% 10  ReAct 如何把文本动作交给程序执行
+\begin{frame}[plain,label=slide-10]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{ReAct\ 如何把文本动作交给程序执行}}
+  \SlideText{12.004}{28.525}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{先声明工具}}
+  \SlideText{12.004}{35.2}{9.222}{16.547}{\sffamily\color{DeckInk}}{%
+    \Line{Search[实体]\ 搜索维基百科并返回相关段落。}\LineGap{5.445}
+    \Line{Lookup[关键词]\ 在当前段落中寻找下一处匹}\LineGap{-5.445}
+    \Line{配。}}
+  \SlideText{83.417}{28.525}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{再解析模型输出}}
+  \SlideText{83.417}{35.2}{9.227}{11.112}{\sffamily\color{DeckInk}}{%
+    \Line{Action 1: Search[Marie Curie]}\LineGap{10.88}
+    \Line{解析器识别工具名及参数，调用搜索函数。}
+    \Line{格式有误时，宿主(harness)需要记录失败并}
+    \Line{决定如何恢复。}}
+  \SlideText{12.258}{77.862}{7.101}{8.663}{\sffamily\color{DeckMuted}}{%
+    \Line{结构化调用把工具名和参数变成可校验的数据；{\bfseries\color{DeckFF0000} 执行}和{\bfseries\color{DeckFF0000} 容错}仍由\ Harness\ 负责。}}
+\end{SlideCanvas}
+\speak{10}
+\end{frame}
+
+% 11  结构化工具调用
+\begin{frame}[plain,label=slide-11]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{结构化工具调用}}
+  \SlideText{12.004}{28.525}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{结构化工具调用的目的}}
+  \SlideText{12.004}{35.2}{9.227}{16.554}{\sffamily\color{DeckInk}}{%
+    \Line{{\LatinArial •}\hspace*{3.365mm}为了减少AI幻觉或解析错误带来的工具调}\LineGap{-5.679}
+    \Line{\hspace*{4.504mm}用失败或Agent崩溃}\LineGap{5.665}
+    \Line{{\LatinArial •}\hspace*{3.365mm}为工具调用提供自动类型检验和权限管控}\LineGap{-5.443}
+    \Line{\hspace*{4.504mm}能力}\LineGap{5.438}
+    \Line{{\LatinArial •}\hspace*{3.365mm}支持并发调用和程序化调用(PTC)}\LineGap{5.674}
+    \Line{{\LatinArial •}\hspace*{3.365mm}标准化工具可以方便地复用，避免重复造}\LineGap{-5.438}
+    \Line{\hspace*{4.504mm}轮子}}
+  \SlideText{83.292}{28.525}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{主流结构化工具调用技术}}
+  \SlideText{83.292}{35.2}{9.227}{11.102}{\sffamily\color{DeckInk}}{%
+    \Line{原生工具调用协议}\LineGap{-0.227}
+    \Line{\hspace*{6.005mm}OpenAI: Function Calling}
+    \Line{\hspace*{6.005mm}Anthropic: Tool Use}
+    \Line{\hspace*{6.005mm}Google: FunctionDeclaration}\LineGap{11.126}
+    \Line{标准化连接协议：}\LineGap{-0.227}
+    \Line{\hspace*{6.005mm}Anthropic: MCP}}
+\end{SlideCanvas}
+\speak{11}
+\end{frame}
+
+% 12  结构化工具调用
+\begin{frame}[plain,label=slide-12]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{结构化工具调用}}
+  \SlideText{12.004}{28.525}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Function Calling}}
+  \SlideText{12.004}{35.2}{6.614}{11.825}{\sffamily\color{DeckInk}}{%
+    \Line{Function Calling\ 是一个由客户端编排的多步交互循环。标准路径分为五步：}
+    \Line{1.\hspace*{2.604mm}声明工具：在请求中，通过\ tools\ 参数，用\ JSON Schema\ 描述可用函数——名称、用途描述、参数结构。strict: true\ 可}\LineGap{0.231}
+    \Line{\hspace*{4.504mm}以要求模型必须严格遵循该\ schema (严格模式)。}
+    \Line{2.\hspace*{2.604mm}模型决策：模型分析用户请求，判断是否需要调用工具。如果需要，它不会返回自然语言，而是返回一个\ tool\_calls\ 对象，}
+    \Line{\hspace*{4.504mm}内含函数名和参数\ JSON。(<|tool\_call|>和约束解码)}\LineGap{0.236}
+    \Line{3.\hspace*{2.604mm}应用执行：你的代码解析\ tool\_calls，调用真实的函数（例如查询数据库、调用天气\ API）。早期均由agent自己调用。}
+    \Line{4.\hspace*{2.604mm}回传结果：将函数的执行结果，以一条\ role: "tool"（或\ function\_call\_output）的消息，连同之前的完整对话历史，再次}\LineGap{0.222}
+    \Line{\hspace*{4.504mm}发送给模型。}
+    \Line{5.\hspace*{2.603mm}模型整合：模型基于工具返回的结果，生成最终的自然语言回答，或者——如果任务尚未完成——发起新一轮的工具调用。}}
+\end{SlideCanvas}
+\speak{12}
+\end{frame}
+
+% 13  严格模式与约束解码
+\begin{frame}[plain,label=slide-13]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{结构化工具调用}}
+  \SlideImage{0}{0}{160}{90}{agent-harness-assets/tool-call-protocol.png}
+\end{SlideCanvas}
+\speak{13}
+\end{frame}
+
+% 14  结构化工具调用
+\begin{frame}[plain,label=slide-14]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{结构化工具调用}}
+  \SlideText{10.021}{22.395}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{DeepSeek Harness\ 实例}}
+  \SlideImage{86.098}{15.041}{66.635}{66.228}{agent-harness-assets/deepseek-harness-a.png}
+  \SlideImage{10.016}{26.246}{73.252}{31.405}{agent-harness-assets/deepseek-harness-b.png}
+  \SlideText{11.221}{62.433}{6.614}{8.069}{\sffamily\color{DeckInk}}{%
+    \Line{工具调用和思维不再混合，而是放在了同级别输出}}
+\end{SlideCanvas}
+\speak{14}
+\end{frame}
+
+% 15  结构化工具调用
+\begin{frame}[plain,label=slide-15]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{01\hspace*{2.483mm}/\hspace*{2.44mm}从\ LLM\ 调用到\ Agent}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{结构化工具调用}}
+  \SlideText{9.938}{28.972}{10.157}{12.392}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Agent Loop}}
+  \SlideImage{58.017}{30.625}{99.429}{38.206}{agent-harness-assets/structured-loop.png}
+  \SlideText{9.633}{40.062}{8.513}{10.172}{\sffamily\color{black}}{%
+    \Line{从这一刻开始，Agent\ 不再只是}
+    \Line{“生成看起来像命令的文本”，而}
+    \Line{是获得了一套可验证、可路由、可}
+    \Line{审计的动作协议。后来的文件工具、}
+    \Line{终端、浏览器、数据库、MCP，}\LineGap{0.236}
+    \Line{本质上都在扩展这个协议。}}
+\end{SlideCanvas}
+\speak{15}
+\end{frame}
+
+\section{记忆与上下文}
+
+% 16  记忆与上下文
+\begin{frame}[plain,label=slide-16]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{33.028}{7.332}{8.945}{\sffamily\bfseries\color{SectionPale}}{%
+    \Line{章节\hspace*{1.662mm}/\hspace*{1.604mm}02}}
+  \SlideText{10.004}{45.85}{22.984}{28.271}{\sffamily\bfseries\color{white}}{%
+    \Line{记忆与上下文}}
+  \SlideText{10.004}{60.558}{9.685}{11.816}{\sffamily\color{BlueWhite}}{%
+    \Line{程序记忆、语义记忆、情景记忆}}
+\end{SlideCanvas}
+\speak{16}
+\end{frame}
+
+% 17  工作记忆与三类持久记录
+\begin{frame}[plain,label=slide-17]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{02\hspace*{2.483mm}/\hspace*{2.44mm}记忆与上下文}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{工作记忆与三类持久记录}}
+  \SlideImage{6.317}{18.231}{80.824}{71.769}{agent-harness-assets/memory.png}
+  \SlideText{90.95}{27.65}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{本轮可见的工作记忆}}
+  \SlideText{90.95}{34.158}{8.976}{10.63}{\sffamily\color{DeckInk}}{%
+    \Line{指令、工具声明、对话与新召回的证据共用有}
+    \Line{限窗口。}}
+  \SlideText{90.95}{50.795}{10.172}{12.409}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{跨会话保留的内容}}
+  \SlideText{90.95}{57.305}{8.976}{10.639}{\sffamily\color{DeckInk}}{%
+    \Line{情景记忆保留经历和原始证据；}
+    \Line{语义记忆保留事实与指标口径；}
+    \Line{外部程序性记忆以\ Skill\ 或脚本保留流程。}}
+\end{SlideCanvas}
+\speak{17}
+\end{frame}
+
+% 18  程序记忆（Procedural）
+\begin{frame}[plain,label=slide-18]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{02\hspace*{2.483mm}/\hspace*{2.44mm}记忆与上下文}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{程序记忆（Procedural）}}
+  \SlideText{12.004}{27.608}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{技能、习惯、操作流程和用户约定，典型载体是规则文件或\ SKILL}}
+  \SlideText{12.958}{33.708}{8.518}{10.162}{\ttfamily\color{black}}{%
+    \Line{skill-name/}\LineGap{-0.231}
+    \Line{├── SKILL.md\hspace*{9.752mm}\#\ {\SlideYu 必需：}YAML frontmatter + Markdown\ {\SlideYu 指令}}\LineGap{0.246}
+    \Line{├── scripts/\hspace*{9.794mm}\#\ {\SlideYu 可}{\SlideJheng 选：可执行脚本（确定性操作交给代码）}}
+    \Line{├── references/\hspace*{4.782mm}\#\ {\SlideYu 可}{\SlideJheng 选：按需加载的参考文档}}
+    \Line{└── assets/\hspace*{11.465mm}\#\ {\SlideYu 可}{\SlideJheng 选：模板、图标等静态资源}}}
+  \SlideImage{86.264}{42.008}{61.986}{41.492}{agent-harness-assets/skill-instructions.png}
+  \SlideText{31.503}{67.567}{8.513}{10.403}{\ttfamily\color{black}}{%
+    \Line{{\SlideYu 一个}{\SlideJheng 标准的}skill.md{\SlideJheng 应该有}name{\SlideYu 和}}
+    \Line{description{\SlideYu ，用于}{\SlideJheng 渐进式向}LLM{\SlideYu 披露}}}
+\end{SlideCanvas}
+\speak{18}
+\end{frame}
+
+% 19  语义记忆（Semantic）
+\begin{frame}[plain,label=slide-19]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{02\hspace*{2.483mm}/\hspace*{2.44mm}记忆与上下文}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{语义记忆（Semantic）}}
+  \SlideText{12.004}{27.608}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{稳定事实、概念、偏好与项目知识，常通过摘要、全文索引或向量检索进入上下文。}}
+  \SlideText{12.004}{35.35}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{语义记忆分级}}
+  \SlideText{13.975}{42.417}{8.518}{10.172}{\sffamily\color{black}}{%
+    \Line{{\LatinArial •}\hspace*{2.7mm}模型内部的语义记忆：}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.704mm}模型权重}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.704mm}模型内部的Engram表\ (DeepSeek、Qwen)}
+    \Line{{\LatinArial •}\hspace*{2.699mm}外部语义记忆\ ({\bfseries agent管理}):}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.704mm}知识图谱}\LineGap{0.231}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.705mm}RAG向量知识库}}
+\end{SlideCanvas}
+\speak{19}
+\end{frame}
+
+% 20  情景记忆（Episodic）
+\begin{frame}[plain,label=slide-20]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{02\hspace*{2.483mm}/\hspace*{2.44mm}记忆与上下文}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{情景记忆（Episodic）}}
+  \SlideText{12.004}{27.608}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{某次任务发生了什么、采取了哪些动作、结果如何，通常来自会话日志与事件轨迹。}}
+  \SlideText{12.958}{42.978}{8.504}{10.172}{\sffamily\color{black}}{%
+    \Line{{\LatinArial •}\hspace*{2.7mm}运行态：}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.702mm}KV Cache（当前会话轨迹）}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.702mm}短期工作记忆。}
+    \Line{{\LatinArial •}\hspace*{2.699mm}持久化（Agent管理）：}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.702mm}历史对话记录（上下文）}\LineGap{0.231}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.703mm}带时间戳的动作轨迹（Trajectory）}
+    \Line{\hspace*{6mm}{\LatinArial •}\hspace*{2.703mm}失败尝试记录、用户的即时偏好反馈}}
+  \SlideText{12.958}{33.612}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{情景记忆分级}}
+  \SlideText{86.017}{37.413}{8.513}{10.162}{\sffamily\color{black}}{%
+    \Line{多轮对话技术后期已不需要客户端组装历史上}
+    \Line{下文，但是可恢复的对话任务仍然需要考虑持}
+    \Line{续化对话内容}}
+  \SlideRule{55.862}{56.007}{84.774}{39.918}{Deck156082}{0.472}{->}
+  \SlideText{89.383}{53.517}{8.518}{10.162}{\sffamily\color{black}}{%
+    \Line{保证状态恢复与断点续传}
+    \Line{便于调试工具异常}
+    \Line{方便轨迹蒸馏和能力进化}}
+  \SlideImage{124.877}{46.356}{33.503}{20.702}{agent-harness-assets/episodic-context-window.png}
+  \SlideRule{68.607}{59.503}{88.138}{56.007}{Deck156082}{0.472}{->}
+  \SlideText{4.267}{73.471}{8.518}{10.392}{\sffamily\color{black}}{%
+    \Line{积攒用户画像，支持情景记忆向语义记忆转化}}
+  \SlideRule{45.186}{65.048}{34.569}{69.887}{Deck156082}{0.472}{->}
+  \SlideImage{65.991}{67.959}{64.846}{13.521}{agent-harness-assets/episodic-memory-excerpt.png}
+  \SlideText{8.721}{84.408}{6.628}{8.087}{\LatinArial\color{Deck7F7F7F}}{%
+    \Line{https://hsph.harvard.edu/advanced-learning-academy/news/agentic-memory-can-ai-dream/}}
+\end{SlideCanvas}
+\speak{20}
+\end{frame}
+
+\section{从工程问题中发展的Agent Harness}
+
+% 21  从工程问题中发展的Agent Harness
+\begin{frame}[plain,label=slide-21]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{33.028}{7.332}{8.945}{\sffamily\bfseries\color{SectionPale}}{%
+    \Line{章节\hspace*{1.662mm}/\hspace*{1.604mm}03}}
+  \SlideText{10.004}{45.85}{22.984}{28.271}{\sffamily\bfseries\color{white}}{%
+    \Line{从工程问题中发展的Agent Harness}}
+  \SlideText{10.004}{60.22}{8.518}{10.172}{\sffamily\color{BlueWhite}}{%
+    \Line{随着任务变长、副作用变强、客户端变多，Agent Loop\ 外围的会话、权限、沙箱、事件和扩展机制逐}
+    \Line{渐凝结成独立的\ Harness\ 层。}}
+\end{SlideCanvas}
+\speak{21}
+\end{frame}
+
+% 22  代码补全场景
+\begin{SaveVerbatim}{Code22A}
+def load_results(path):
+    ▌
+    return rows.sort_values("seed")
+\end{SaveVerbatim}
+\begin{frame}[plain,label=slide-22]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}FIM（中间填充）}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{代码补全场景}}
+  \SlideText{12.004}{24.478}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{实验结果按\ seed\ 排序后才能比较。开发者已写好返回语句，只想补上读取\ CSV\ 的一行。}}
+  \SlideText{12.004}{37.617}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{编辑器中的函数}}
+  \SlideBox{12}{41.625}{71.75}{21.125}{CodeWash}
+  \SlideCode{14.383}{46.25}{8.518}{10.169}{DeckInk}{Code22A}
+  \SlideText{89.795}{37.617}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{只给模型光标前的文本}}
+  \SlideBox{89.75}{41.625}{57.5}{9.875}{CodeWash}
+  \SlideText{92.172}{46.167}{8.277}{10.098}{\ttfamily\color{DeckInk}}{%
+    \Line{return pd.read\_csv(path)}}
+  \SlideText{89.795}{57.97}{9.227}{10.88}{\sffamily\color{DeckInk}}{%
+    \Line{Decode过程依赖语言文本的顺序，如何}
+    \Line{将待生成的前后文本同时放入上下文。}}
+\end{SlideCanvas}
+\speak{22}
+\end{frame}
+
+% 23  同时提供前缀和后缀，只填中间的缺口
+\begin{frame}[plain,label=slide-23]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}FIM（中间填充）}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{同时提供前缀和后缀，只填中间的缺口}}
+  \SlideText{12.004}{24.478}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{编辑器分开传入光标两侧的代码。经过\ FIM\ 训练的模型根据两侧内容预测中间片段。}}
+  \SlideText{12.004}{30.578}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{前缀\ prefix}}
+  \SlideBox{12}{34.466}{61.625}{10}{CodeWash}
+  \SlideText{14.383}{39.083}{8.518}{10.392}{\ttfamily\color{DeckInk}}{%
+    \Line{def load\_results(path):}}
+  \SlideText{80.917}{30.578}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{后缀\ suffix}}
+  \SlideBox{80.875}{34.466}{67.5}{10}{CodeWash}
+  \SlideText{83.292}{39.083}{8.518}{10.392}{\ttfamily\color{DeckInk}}{%
+    \Line{return rows.sort\_values("seed")}}
+  \SlideText{12.004}{51.067}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{PSM (Prefix-Suffix-Middle)}}
+  \SlideBox{12}{54.812}{61.625}{10}{CodeWash}
+  \SlideText{14.383}{59.45}{8.518}{10.392}{\ttfamily\color{DeckInk}}{%
+    \Line{[PRE]\ {\sffamily 前缀}\hspace*{1.582mm}[SUF]\ {\sffamily 后缀}\hspace*{1.666mm}[MID]}}
+  \SlideText{11.504}{73.992}{8.282}{9.697}{\sffamily\color{DeckMuted}}{%
+    \Line{训练时把缺失片段移到前缀、后缀之后，自回归模型由此学会预测中间内容。}
+    \Line{{\ttfamily [PRE] [SUF] [MID]} 均是特殊{\ttfamily token, [MID]}用于引导模型输出}}
+  \SlideText{81.158}{51.083}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{SPM (Suffix-Prefix-Middle)}}
+  \SlideBox{81.117}{54.826}{61.625}{10}{CodeWash}
+  \SlideText{83.533}{59.467}{8.504}{10.375}{\ttfamily\color{DeckInk}}{%
+    \Line{[SUF]\ {\sffamily 后缀}\hspace*{1.584mm}[PRE]\ {\sffamily 前缀}\hspace*{1.667mm}[MID]}}
+\end{SlideCanvas}
+\speak{23}
+\end{frame}
+
+% 24  渐进式披露
+\begin{frame}[plain,label=slide-24]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.392mm}渐进式披露}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{渐进式披露}}
+  \SlideText{12.004}{24.478}{9.931}{12.061}{\sffamily\color{DeckInk}}{%
+    \Line{实验室把集群、GitHub、文档库和消息系统都接进了\ Agent。}
+    \Line{今天用户只问“昨晚哪组训练失败了？”\ 将会有大量不需要用到的上下文内容}}
+  \SlideText{12.004}{40.872}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{本轮真正要做的事}}
+  \SlideText{12.004}{47.878}{9.935}{12.061}{\sffamily\color{DeckInk}}{%
+    \Line{先找失败作业，再读对应日志。列日程、}
+    \Line{发消息和改文档的参数说明暂时用不上。}}
+  \SlideText{84.042}{41.453}{18.213}{22.219}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{58\ 个工具}}
+  \SlideText{84.042}{51.967}{16.781}{20.473}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{约\ 55K tokens}}
+  \SlideText{84.042}{60.975}{8.504}{10.157}{\sffamily\color{DeckMuted}}{%
+    \Line{Anthropic\ 的五服务示例中，仅工具定义就达}
+    \Line{到这一规模。}}
+\end{SlideCanvas}
+\speak{24}
+\end{frame}
+
+% 25  先检索工具，再加载本轮要用的完整声明
+\begin{frame}[plain,label=slide-25]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.392mm}渐进式披露}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{先检索工具，再加载本轮要用的完整声明}}
+  \SlideText{12.004}{23.883}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{1\hspace*{2.095mm}保留搜索入口}}
+  \SlideText{12.004}{30.722}{9.222}{10.994}{\sffamily\color{DeckInk}}{%
+    \Line{工具和skill的name和}
+    \Line{decription依然进入上下文，}
+    \Line{但是长度显著较短。}}
+  \SlideText{59.405}{23.883}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{2\hspace*{2.094mm}按任务找工具}}
+  \SlideText{59.405}{30.722}{9.222}{11.114}{\sffamily\color{DeckInk}}{%
+    \Line{模型检索需要使用的工具，}\LineGap{-0.239}
+    \Line{并且调用\ load\_tool /}
+    \Line{load\_skill\ 加载完整描述文}
+    \Line{档。按需加载reference和}
+    \Line{scripts}}
+  \SlideText{106.305}{23.883}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{3\hspace*{2.089mm}调用命中项}}
+  \SlideText{106.305}{30.722}{9.222}{10.876}{\sffamily\color{DeckInk}}{%
+    \Line{仅需要调用的工具全文进入}
+    \Line{上下文}}
+  \SlideText{12.004}{77.362}{8.518}{10.392}{\sffamily\color{DeckMuted}}{%
+    \Line{可有效减少token消耗，但是可能会降低模型调用工具的积极性和成功率}}
+  \SlideText{11.221}{58.778}{8.518}{10.392}{\sffamily\color{black}}{%
+    \Line{{\ttfamily Deepseek Harness} 给出了不同模式，模型初始获得的工具数量也会有很大差异。}}
+  \SlideImage{120.828}{43.44}{31.732}{30.819}{agent-harness-assets/tool-disclosure-modes.png}
+\end{SlideCanvas}
+\speak{25}
+\end{frame}
+
+% 26  MCP（Model Context Protocol）
+\begin{frame}[plain,label=slide-26]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}MCP（Model Context Protocol）}}
+  \SlideText{12.004}{15.055}{15.142}{18.473}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{MCP（Model Context Protocol）}}
+  \SlideText{12.004}{24.478}{9.931}{12.061}{\sffamily\color{DeckInk}}{%
+    \Line{组内已有一个\ Slurm\ 作业查询服务，现在\ IDE\ 助手、命令行\ Agent\ 和网页助手都要使}
+    \Line{用它。}}
+  \begin{SlideTable}{12}{33.125}{33.25}{52}{51}{8.15}{1.5}
+    \TableHead{7}{使用方}{各自接入时的约定（示例）}{维护工作}
+    \TableRow{8.125}{IDE 助手}{工具名查列表，参数叫 job\_id}{编写字段映射和错误处理}
+    \TableRow{8.125}{命令行 Agent}{调用本地脚本，传位置参数}{维护脚本调用与输出解析}
+    \TableRow{8.125}{网页助手}{调用 HTTP 路由，参数叫 id}{再维护一份声明与适配代码}
+  \end{SlideTable}
+  \SlideText{12.004}{77.362}{8.518}{10.392}{\sffamily\color{DeckMuted}}{%
+    \Line{后端新增一个查询选项时，怎样让各个宿主都能发现并调用它？避免重复为每个agent造轮子}}
+\end{SlideCanvas}
+\speak{26}
+\end{frame}
+
+% 27  以统一的发现和调用接口连接工具服务
+\begin{SaveVerbatim}{Code27A}
+tools/list
+→ get_job(job_id)
+\end{SaveVerbatim}
+\begin{SaveVerbatim}{Code27B}
+tools/call
+→ get_job(job_id="8712")
+\end{SaveVerbatim}
+\begin{frame}[plain,label=slide-27]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}MCP（Model Context Protocol）}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{以统一的发现和调用接口连接工具服务}}
+  \SlideText{12.004}{28.858}{12.061}{14.715}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{IDE / CLI /\ 网页宿主}}
+  \SlideText{67.408}{29.195}{13.951}{17.02}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{→}}
+  \SlideText{77.788}{28.858}{12.061}{14.715}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{MCP\ 服务端}}
+  \SlideText{114.683}{28.858}{12.061}{14.715}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{→\hspace*{3.824mm}Slurm}}
+  \SlideText{12.004}{41.745}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{发现工具}}
+  \SlideBox{12}{45.5}{63.5}{14.75}{CodeWash}
+  \SlideCode{14.383}{50.38}{9.222}{11.112}{DeckInk}{Code27A}
+  \SlideText{82.417}{41.745}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{调用工具}}
+  \SlideBox{82.375}{45.5}{65.625}{14.75}{CodeWash}
+  \SlideCode{84.792}{50.38}{9.222}{11.112}{DeckInk}{Code27B}
+  \SlideText{12.004}{77.362}{8.518}{10.392}{\sffamily\color{DeckMuted}}{%
+    \Line{兼容宿主使用同一协议。由服务端把请求映射到集群查询，并按用户权限返回作业状态。}}
+\end{SlideCanvas}
+\speak{27}
+\end{frame}
+
+% 28  Chat Completions API 与 Responses API
+\begin{frame}[plain,label=slide-28]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}Chat Completions API\ 与\ Responses API}}
+  \SlideText{12.004}{15.055}{15.142}{18.473}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{Chat Completions API\ 与\ Responses API}}
+  \SlideText{12.004}{24.478}{9.931}{12.061}{\sffamily\color{DeckInk}}{%
+    \Line{用户给出论文\ P017，问它所属会议的举办城市。论文表只存会议号，城市要去会议表查}
+    \Line{询。}}
+  \SlideText{12.004}{38.497}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{第一次模型请求}}
+  \SlideText{12.004}{45.417}{9.699}{11.584}{\sffamily\color{DeckInk}}{%
+    \Line{模型发出\ get\_paper("P017")，服务为这}
+    \Line{次工具调用分配标识\ call\_7。}}
+  \SlideText{82.417}{38.497}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{应用执行后的结果}}
+  \SlideText{82.417}{45.417}{9.699}{11.469}{\sffamily\color{DeckInk}}{%
+    \Line{论文库返回会议号\ C23。下一次模型请求需}
+    \Line{要知道\ C23\ 来自哪次调用，才能继续查会}
+    \Line{议信息。}}
+  \SlideBox{12}{65.375}{136.25}{10.5}{CodeWash}
+  \SlideText{14.383}{69.942}{8.268}{10.087}{\ttfamily\color{DeckInk}}{%
+    \Line{get\_paper("P017")\hspace*{6.312mm}→\hspace*{6.312mm}\{"event\_id": "C23"\}\hspace*{6.312mm}→\hspace*{6.312mm}get\_event("C23")}}
+\end{SlideCanvas}
+\speak{28}
+\end{frame}
+
+% 29  两种多轮对话续接方式
+\begin{SaveVerbatim}{Code29A}
+messages = [*history, assistant_msg,
+  {"role": "tool",
+   "tool_call_id": "call_7",
+   "content": result_json}]
+\end{SaveVerbatim}
+\begin{SaveVerbatim}{Code29B}
+previous_response_id = "resp_1"
+input = [{
+  "type": "function_call_output",
+  "call_id": "call_7",
+  "output": result_json}]
+\end{SaveVerbatim}
+\begin{frame}[plain,label=slide-29]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}Chat Completions API\ 与\ Responses API}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{两种多轮对话续接方式}}
+  \SlideText{12.004}{27.483}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Chat Completions}}
+  \SlideText{82.167}{27.483}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Responses}}
+  \SlideText{12.004}{34.283}{8.976}{10.951}{\sffamily\color{DeckInk}}{%
+    \Line{应用补齐消息历史与工具消息。}}
+  \SlideText{82.167}{34.283}{8.976}{10.951}{\sffamily\color{DeckInk}}{%
+    \Line{用响应\ ID\ 续接，并配对结果\ Item。}}
+  \SlideBox{12}{39.75}{66.125}{24.375}{CodeWash}
+  \SlideCode{14.383}{44.125}{7.809}{9.458}{DeckInk}{Code29A}
+  \SlideBox{82.125}{39.75}{66.125}{24.375}{CodeWash}
+  \SlideCode{84.542}{44.125}{7.809}{9.458}{DeckInk}{Code29B}
+  \SlideText{12.004}{77.362}{8.518}{10.392}{\sffamily\color{DeckMuted}}{%
+    \Line{两种方式都把\ C23\ 交给模型继续决策。查询会议库的函数仍由应用执行。}}
+  \SlideText{32.417}{70.037}{8.504}{10.375}{\sffamily\color{black}}{%
+    \Line{{\ttfamily Agent}无需在本地进行上下文拼接，而是根据响应{\ttfamily id}和服务器进行多轮对话}}
+\end{SlideCanvas}
+\speak{29}
+\end{frame}
+
+% 30  Engram 条件记忆
+\begin{frame}[plain,label=slide-30]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}Engram\ 条件记忆}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Engram\ 条件记忆}}
+  \SlideText{12.004}{24.478}{9.931}{12.061}{\sffamily\color{DeckInk}}{%
+    \Line{语言模型阅读传记时，既要识别熟悉的人名，也要理解人物之间的关系。两项工作都在}
+    \Line{消耗顺序计算深度。}}
+  \SlideText{12.004}{41.122}{18.685}{22.796}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Diana, Princess of Wales}}
+  \SlideText{12.004}{56.263}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{局部识别}}
+  \SlideText{12.004}{63.1}{9.227}{10.876}{\sffamily\color{DeckInk}}{%
+    \Line{名字分成多个\ token。早期网络层可能要逐}
+    \Line{步组合这些特征，才形成稳定的实体表示。}}
+  \SlideText{82.917}{56.263}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{上下文推理}}
+  \SlideText{82.917}{63.1}{9.227}{10.876}{\sffamily\color{DeckInk}}{%
+    \Line{同一段落中，判断“她”指谁、人物之间是}
+    \Line{什么关系，还需要结合整段文本。}}
+\end{SlideCanvas}
+\speak{30}
+\end{frame}
+
+% 31  以向量数据库的方式存储语义记忆
+\begin{frame}[plain,label=slide-31]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\hspace*{2.486mm}/\hspace*{2.458mm}Engram\ 条件记忆}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{以向量数据库的方式存储语义记忆}}
+  \SlideText{12.004}{24.478}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{当词序列读到熟悉人名的末尾，Engram\ 提供一条获取局部表示的路径。}}
+  \SlideText{12.004}{39.372}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{1\hspace*{2.092mm}取局部序列}}
+  \SlideText{12.004}{46.208}{9.227}{10.996}{\sffamily\color{DeckInk}}{%
+    \Line{从当前位置向前取若干长度}\LineGap{-0.12}
+    \Line{的连续\ token，形成不同阶}\LineGap{0.12}
+    \Line{的\ N-gram。}}
+  \SlideText{59.278}{39.372}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{2\hspace*{2.093mm}按哈希查表}}
+  \SlideText{59.278}{46.208}{9.222}{10.876}{\sffamily\color{DeckInk}}{%
+    \Line{把局部序列映射到表项，取}
+    \Line{回训练得到的嵌入向量。}}
+  \SlideText{106.428}{39.372}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{3\hspace*{2.09mm}结合上下文}}
+  \SlideText{106.428}{46.208}{9.227}{10.996}{\sffamily\color{DeckInk}}{%
+    \Line{用当前隐藏状态对取回的表}\LineGap{-0.12}
+    \Line{示做门控，再融合到模型计}\LineGap{0.12}
+    \Line{算中。}}
+  \SlideText{12.004}{77.362}{8.518}{10.392}{\sffamily\color{DeckMuted}}{%
+    \Line{这张表随模型训练，是模型参数的一部分，但是几乎没有计算开销。}}
+\end{SlideCanvas}
+\speak{31}
+\end{frame}
+
+% 32  DeepSeek-V4.1-Flash 中 Engram 的数据流
+\begin{frame}[plain,label=slide-32]
+\begin{SlideCanvas}
+  \SlideImage{0}{0}{160}{90.048}{agent-harness-assets/engram-dataflow.png}
+\end{SlideCanvas}
+\speak{32}
+\end{frame}
+
+% 33  Harness 的六项运行职责
+\begin{frame}[plain,label=slide-33]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{03\hspace*{2.483mm}/\hspace*{2.458mm}Agent Harness\ 的职责与验收}}
+  \SlideText{12.004}{14.792}{14.468}{17.885}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Harness\ 的六项运行职责}}
+  \SlideText{12.004}{24.395}{8.991}{10.968}{\sffamily\color{DeckInk}}{%
+    \Line{Harness\ 指围绕模型组织上下文、执行动作并管理任务状态的软件运行时\ (runtime)。}}
+  \begin{SlideTable}{12}{30.875}{29.875}{38.318}{68.057}{7.087}{1.2}
+    \TableHead{5.375}{职责}{要回答的问题}{典型机制}
+    \TableRow{6.125}{上下文与资源装配}{本轮模型能看到什么？}{项目规则、Skills、工具 Schema、压缩}
+    \TableRow{6.125}{循环与任务控制}{谁继续运行，何时停止？}{调度、步数与成本预算、取消、子 Agent}
+    \TableRow{6.125}{工具接入与执行}{动作由哪个实现执行？}{校验、路由、MCP、结果配对}
+    \TableRow{6.875}{权限与执行隔离}{\makebox[\linewidth][l]{动作是否获准，资源边界在哪里？}}{审批策略、进程权限、OS 沙箱}
+    \TableRow{6.125}{会话状态与恢复}{重启后从哪一步接续？}{调用记录、检查点、外部状态读回}
+    \TableRow{6.375}{事件与可观测性}{用户与开发者如何知道进展？}{客户端事件流、错误、延迟与 token}
+  \end{SlideTable}
+  \SlideText{13.208}{79.546}{7.569}{8.988}{\sffamily\color{black}}{%
+    \Line{Agent Loop\ 不再直接面对所有东西。它被包进一个更大的运行时，由这个运行时负责装配资源、管理会话、}
+    \Line{约束工具、持久化事件、暴露\ API，并在多个\ Agent\ 之间调度任务。这一层就是Agent Harness}}
+\end{SlideCanvas}
+\speak{33}
+\end{frame}
+
+\section{主流 Agent 的设计}
+
+% 34  主流 Agent 的设计
+\begin{frame}[plain,label=slide-34]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{33.028}{7.332}{8.945}{\sffamily\bfseries\color{SectionPale}}{%
+    \Line{章节\hspace*{1.662mm}/\hspace*{1.604mm}04}}
+  \SlideText{10.004}{45.85}{22.984}{28.271}{\sffamily\bfseries\color{white}}{%
+    \Line{主流\ Agent\ 的设计}}
+  \SlideText{10.004}{60.558}{9.685}{11.816}{\sffamily\color{BlueWhite}}{%
+    \Line{Pi、OpenCode、Codex\ 与\ Hermes Agent}}
+\end{SlideCanvas}
+\speak{34}
+\end{frame}
+
+% 35  Pi 用四个基础工具完成一次代码修改
+\begin{frame}[plain,label=slide-35]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{04\hspace*{2.483mm}/\hspace*{2.44mm}代表性\ Agent}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Pi\ 用四个基础工具完成一次代码修改}}
+  \SlideImage{5.001}{20.255}{94.144}{50.995}{agent-harness-assets/pi-runtime.png}
+  \SlideText{100.495}{26.983}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{工具集精简}}
+  \SlideText{100.495}{33.403}{8.991}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{默认提供\ read、write、edit、bash。资}
+    \Line{源加载器把项目指令、Skills\ 和提示模板}
+    \Line{装入当前会话。}}
+  \SlideText{100.495}{49.128}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{只取当前分支的历史}}
+  \SlideText{100.495}{55.425}{8.986}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{在同一会话树中试两种修法。切回第一条}
+    \Line{分支时，模型读入该分支的历史及适用的}
+    \Line{压缩摘要。}}
+  \SlideBox{11.062}{71}{137.875}{9.625}{DeckF0F5FA}
+  \SlideText{17.258}{76.571}{8.282}{10.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{缺点}}
+  \SlideText{29.392}{76.571}{8.282}{10.104}{\sffamily\color{DeckInk}}{%
+    \Line{不内置限制文件系统、进程、网络或凭证访问的权限系统，默认继承启动它的用户权限}}
+\end{SlideCanvas}
+\speak{35}
+\end{frame}
+
+% 36  OpenCode 让多个客户端接续同一会话
+\begin{frame}[plain,label=slide-36]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{04\hspace*{2.483mm}/\hspace*{2.44mm}代表性\ Agent}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{OpenCode\ 让多个客户端接续同一会话}}
+  \SlideImage{-7.288}{16.737}{105.942}{72.295}{agent-harness-assets/opencode-runtime.png}
+  \SlideText{98.92}{26.983}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Plan\ 和\ Build\ 分工}}
+  \SlideText{98.92}{32.653}{6.614}{7.918}{\sffamily\color{DeckInk}}{%
+    \Line{Plan\ 先分析改动，Build\ 再实施。Agent\ 配置指定模}\LineGap{0.128}
+    \Line{型、提示和权限；也可派\ Explore\ 子\ Agent\ 检索代码。}
+    \Line{终端里完成改动分析后，关闭界面。稍后从另一客户端}
+    \Line{连接同一服务，读回已有消息和工具结果，再切到}
+    \Line{Build\ 实施。}}
+  \SlideText{98.92}{49.128}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{事件记录执行过程}}
+  \SlideText{98.92}{54.675}{6.628}{7.925}{\sffamily\color{DeckInk}}{%
+    \Line{一次\ Assistant Message\ 下面可以同时挂着\ Reasoning、}\LineGap{0.12}
+    \Line{Text、Tool、Step Start、Step Finish、Patch\ 和}\LineGap{-0.135}
+    \Line{Compaction\ 等\ Part\ 组成的轨迹数据。模型想了什么、}\LineGap{0.12}
+    \Line{工具何时开始、补丁改了哪些文件、上下文何时被压缩，}\LineGap{-0.12}
+    \Line{都有各自的结构和生命周期。}}
+\end{SlideCanvas}
+\speak{36}
+\end{frame}
+
+% 37  Codex 把执行权限和任务进度交给运行时管理
+\begin{frame}[plain,label=slide-37]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{04\hspace*{2.483mm}/\hspace*{2.44mm}代表性\ Agent}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Codex\ 把执行权限和任务进度交给运行时管理}}
+  \SlideImage{-8.846}{16.303}{109.269}{73.453}{agent-harness-assets/codex-runtime.png}
+  \SlideText{100.475}{26.983}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{动作审批与环境隔离}}
+  \SlideText{100.475}{33.403}{8.991}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{审批策略决定某一步是否要询问用户；沙}
+    \Line{箱落实文件、网络等访问边界。申请额外}
+    \Line{权限时，需要用户批准。}}
+  \SlideText{100.475}{49.128}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Thread\ 保存任务进度}}
+  \SlideText{100.475}{55.425}{8.991}{10.639}{\sffamily\color{DeckInk}}{%
+    \Line{Thread\ 承载多轮会话，Turn\ 对应一轮工}
+    \Line{作，Item\ 记录命令、补丁等工作单元。}
+    \Line{客户端可恢复线程或中断当前轮次。}
+    \Line{多线程方便实现多Agent}}
+\end{SlideCanvas}
+\speak{37}
+\end{frame}
+
+% 38  Hermes Agent 让经验在新会话里继续起作用
+\begin{frame}[plain,label=slide-38]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{04\hspace*{2.483mm}/\hspace*{2.44mm}代表性\ Agent}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Hermes Agent\ 让经验在新会话里继续起作用}}
+  \SlideImage{0}{16.38}{99.699}{72.005}{agent-harness-assets/hermes-runtime.png}
+  \SlideText{99.703}{26.983}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{事实、流程分别保存}}
+  \SlideText{99.703}{33.403}{8.991}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{稳定的用户偏好或项目约定写入}
+    \Line{Memory，可复用的操作步骤写成\ Skill。}
+    \Line{需要核对来历时，可检索历史会话。}}
+  \SlideText{99.703}{49.128}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{后台整理与定时任务}}
+  \SlideText{99.703}{55.425}{8.986}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{后台回顾可整理和修正经验。配置定时任}
+    \Line{务后，助手可以按计划启动工作，并在新}
+    \Line{会话中调用已有技能。}}
+\end{SlideCanvas}
+\speak{38}
+\end{frame}
+
+\section{发展方向}
+
+% 39  发展方向
+\begin{frame}[plain,label=slide-39]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{33.028}{7.332}{8.945}{\sffamily\bfseries\color{SectionPale}}{%
+    \Line{章节\hspace*{1.662mm}/\hspace*{1.604mm}05}}
+  \SlideText{10.004}{45.85}{22.984}{28.271}{\sffamily\bfseries\color{white}}{%
+    \Line{发展方向}}
+  \SlideText{10.004}{60.558}{9.685}{11.816}{\sffamily\color{BlueWhite}}{%
+    \Line{协作架构、持续运行、可信与治理、领域应用、自我改进研究}}
+\end{SlideCanvas}
+\speak{39}
+\end{frame}
+
+% 40  多 Agent 的任务拆分、并行执行与结果汇总
+\begin{frame}[plain,label=slide-40]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{05\hspace*{2.483mm}/\hspace*{2.44mm}发展方向\hspace*{2.42mm}/\hspace*{2.454mm}协作架构}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{多\ Agent\ 的任务拆分、并行执行与结果汇总}}
+  \SlideText{12.004}{23.895}{9.699}{11.589}{\sffamily\color{DeckInk}}{%
+    \Line{以\ Orca（orca.dev）为例：给实验结果读取器增加一种\ CSV\ 格式，把可以独立验证的工作}
+    \Line{放进不同的\ Git worktree。}}
+  \SlideRule{42.5}{48.5}{46.25}{48.5}{Deck4778A3}{0.709}{}
+  \SlideRule{46.25}{48.5}{46.25}{38.125}{Deck4778A3}{0.709}{}
+  \SlideRule{46.25}{38.125}{51.25}{38.125}{Deck4778A3}{0.709}{-{Triangle[length=.667mm,width=.667mm]}}
+  \SlideRule{104.875}{38.125}{111.375}{38.125}{Deck4778A3}{0.709}{}
+  \SlideRule{111.375}{38.125}{111.375}{48.5}{Deck4778A3}{0.709}{}
+  \SlideRule{42.5}{48.5}{46.25}{48.5}{Deck4778A3}{0.709}{}
+  \SlideRule{46.25}{48.5}{51.25}{48.5}{Deck4778A3}{0.709}{-{Triangle[length=.667mm,width=.667mm]}}
+  \SlideRule{104.875}{48.5}{111.375}{48.5}{Deck4778A3}{0.709}{}
+  \SlideRule{42.5}{48.5}{46.25}{48.5}{Deck4778A3}{0.709}{}
+  \SlideRule{46.25}{48.5}{46.25}{58.875}{Deck4778A3}{0.709}{}
+  \SlideRule{46.25}{58.875}{51.25}{58.875}{Deck4778A3}{0.709}{-{Triangle[length=.667mm,width=.667mm]}}
+  \SlideRule{104.875}{58.875}{111.375}{58.875}{Deck4778A3}{0.709}{}
+  \SlideRule{111.375}{58.875}{111.375}{48.5}{Deck4778A3}{0.709}{}
+  \SlideRule{111.375}{48.5}{116.375}{48.5}{Deck4778A3}{0.709}{-{Triangle[length=.667mm,width=.667mm]}}
+  \SlideBox{12.125}{42.375}{30.375}{12.25}{DeckE7EFF8}
+  \SlideText{14.258}{47.503}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{拆分需求}}
+  \SlideText{14.258}{52.3}{8.268}{10.087}{\sffamily\color{DeckInk}}{%
+    \Line{约定输入与输出}}
+  \SlideBox{51.5}{33.75}{53.375}{8.75}{DeckF1F5F8}
+  \SlideText{55.528}{39.288}{9.699}{11.833}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{A\hspace*{2.013mm}修改解析逻辑}}
+  \SlideBox{51.5}{44.125}{53.375}{8.75}{DeckF1F5F8}
+  \SlideText{55.528}{49.67}{9.694}{11.827}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{B\hspace*{1.993mm}编写兼容性测试}}
+  \SlideBox{51.5}{54.5}{53.375}{8.75}{DeckF1F5F8}
+  \SlideText{55.528}{60.053}{9.699}{11.833}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{C\hspace*{1.949mm}检查下游调用点}}
+  \SlideBox{116.75}{42.375}{31.375}{12.25}{DeckE7EFF8}
+  \SlideText{118.683}{47.503}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{汇总与验收}}
+  \SlideText{118.683}{52.217}{7.795}{9.51}{\sffamily\color{DeckInk}}{%
+    \Line{合并后统一跑回归}}
+  \SlideBox{12}{70}{136.625}{9.125}{CodeWash}
+  \SlideText{14.008}{74.612}{8.504}{10.375}{\sffamily\color{DeckInk}}{%
+    \Line{各\ Agent\ 分别在各自的worktree上提交改动、测试结果和未决问题，方便并行开发场景。}}
+\end{SlideCanvas}
+\speak{40}
+\end{frame}
+
+% 41  dot 等常驻助手的长任务执行与中断恢复
+\begin{frame}[plain,label=slide-41]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{05\hspace*{2.483mm}/\hspace*{2.44mm}发展方向\hspace*{2.42mm}/\hspace*{2.454mm}持续运行}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{dot\ 等常驻助手的长任务执行与中断恢复}}
+  \SlideText{12.004}{23.895}{9.699}{11.589}{\sffamily\color{DeckInk}}{%
+    \Line{任务示例：今晚跟踪一组训练作业，明早把失败清单写入周报。用户关掉聊天窗口后，任务}
+    \Line{仍需继续。}}
+  \SlideRule{14.75}{39.5}{141.125}{39.5}{Deck4778A3}{0.709}{-{Triangle[length=.667mm,width=.667mm]}}
+  \SlideBox{13.5}{38.375}{1.875}{2.25}{ZJUBlue}
+  \SlideText{13.508}{33.908}{9.685}{11.816}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{18:00\hspace*{1.98mm}接受委托}}
+  \SlideBox{59.125}{38.375}{1.875}{2.25}{ZJUBlue}
+  \SlideText{59.153}{33.908}{9.685}{11.816}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{夜间\hspace*{1.917mm}分段推进}}
+  \SlideBox{105.625}{38.375}{1.875}{2.25}{ZJUBlue}
+  \SlideText{105.678}{33.908}{9.685}{11.816}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{08:00\hspace*{1.98mm}恢复交付}}
+  \SlideText{12.004}{48.753}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{常驻服务}}
+  \SlideText{12.004}{55.05}{8.991}{10.644}{\sffamily\color{DeckInk}}{%
+    \Line{定时器或作业事件唤醒服务，}
+    \Line{取出需要处理的任务。}}
+  \SlideText{58.778}{48.753}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{长任务执行}}
+  \SlideText{58.778}{55.05}{8.991}{10.644}{\sffamily\color{DeckInk}}{%
+    \Line{按批查询作业。保存任务\ ID、}
+    \Line{已处理清单和下一次检查时间。}}
+  \SlideText{105.555}{48.753}{9.935}{12.121}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{中断后恢复}}
+  \SlideText{105.555}{55.05}{8.986}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{加载检查点，再读回周报目标}
+    \Line{小节；已写入就跳过，缺失时}
+    \Line{补写。}}
+  \SlideBox{12}{70.5}{136.625}{9.125}{CodeWash}
+  \SlideText{14.008}{75.112}{8.504}{10.375}{\sffamily\color{DeckInk}}{%
+    \Line{可长期跟踪项目，依靠持久化记忆文件保持上下文专注。}}
+\end{SlideCanvas}
+\speak{41}
+\end{frame}
+
+% 42  可信 Agent 的权限控制、过程审计与结果验证
+\begin{frame}[plain,label=slide-42]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{05\hspace*{2.483mm}/\hspace*{2.44mm}发展方向\hspace*{2.42mm}/\hspace*{2.454mm}可信与治理}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{可信\ Agent\ 的权限控制、过程审计与结果验证}}
+  \SlideText{12.004}{24.27}{10.172}{12.409}{\sffamily\color{DeckInk}}{%
+    \Line{同一项任务：Agent\ 可以读实验日志、起草周报，正式发布前须经负责人确认。}}
+  \SlideBox{12}{34.75}{41.875}{0.5}{ZJUBlue}
+  \SlideText{12.004}{40.995}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{权限控制}}
+  \SlideText{12.004}{49.047}{8.986}{10.963}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{读写范围与发布许可}}
+  \SlideText{12.004}{56.095}{8.518}{10.165}{\sffamily\color{DeckInk}}{%
+    \Line{日志目录只读，草稿目录可写。}
+    \Line{将发布许可绑定到本次草稿版}
+    \Line{本。}}
+  \SlideBox{58.125}{34.75}{41.875}{0.5}{ZJUBlue}
+  \SlideText{58.153}{40.995}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{过程审计}}
+  \SlideText{58.153}{49.047}{8.986}{10.963}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{工具调用与审批记录}}
+  \SlideText{58.153}{56.095}{8.518}{10.165}{\sffamily\color{DeckInk}}{%
+    \Line{记录工具调用、数据版本、审}
+    \Line{批人与写入回执，用任务\ ID\ 串}
+    \Line{起全过程。}}
+  \SlideBox{104.25}{34.75}{41.875}{0.5}{ZJUBlue}
+  \SlideText{104.305}{40.995}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{结果验证与评估}}
+  \SlideText{104.305}{49.047}{8.986}{10.963}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{来源核对与数值复算}}
+  \SlideText{104.305}{56.095}{8.504}{10.375}{\sffamily\color{DeckInk}}{%
+    \Line{读回周报并独立复算}}
+  \SlideBox{12}{70.875}{136.625}{9.125}{CodeWash}
+  \SlideText{14.008}{75.487}{8.518}{10.392}{\sffamily\color{DeckInk}}{%
+    \Line{适合文件修改需要审批留痕，对过程有审计要求的项目}}
+\end{SlideCanvas}
+\speak{42}
+\end{frame}
+
+% 43  Claude Science 的研究作图与复查
+\begin{frame}[plain,label=slide-43]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{05\hspace*{2.483mm}/\hspace*{2.44mm}发展方向\hspace*{2.42mm}/\hspace*{2.454mm}领域应用\hspace*{2.42mm}/\hspace*{2.453mm}科研}}
+  \SlideText{12.004}{14.722}{14.183}{17.303}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Claude Science\ 的研究作图与复查}}
+  \SlideBox{9.075}{20.328}{103.85}{60.845}{DeckDCE3E9}
+  \SlideImage{9.25}{20.503}{103.5}{60.495}{agent-harness-assets/claude-science-workbench.png}
+  \SlideText{116.558}{29.737}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{查看研究图}}
+  \SlideText{116.558}{36.408}{8.991}{10.639}{\sffamily\color{DeckInk}}{%
+    \Line{图中展示不同细胞类型}
+    \Line{的分布。研究者可以点}
+    \Line{选图上的位置，指出哪}
+    \Line{些标签需要调整。}}
+  \SlideText{116.558}{56.638}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{追溯生成过程}}
+  \SlideText{116.558}{63.433}{8.986}{10.642}{\sffamily\color{DeckInk}}{%
+    \Line{右侧列出输入\ CSV\ 和绘}
+    \Line{图代码。下载脚本后，}
+    \Line{可在相同数据和环境下}
+    \Line{复算。}}
+\end{SlideCanvas}
+\speak{43}
+\end{frame}
+
+% 44  递归自我改进的循环与验证
+\begin{frame}[plain,label=slide-44]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{05\hspace*{2.483mm}/\hspace*{2.44mm}发展方向\hspace*{2.42mm}/\hspace*{2.454mm}自我改进研究}}
+  \SlideText{12.004}{14.722}{14.183}{17.303}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{递归自我改进的循环与验证}}
+  \SlideImage{11.375}{22.06}{137.125}{37.629}{agent-harness-assets/dgm-improvement-cycle.png}
+  \SlideText{12.508}{66.812}{8.991}{10.968}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{绿色路径\ ·\hspace*{1.388mm}修改自身}}
+  \SlideText{12.508}{72.567}{8.277}{9.933}{\sffamily\color{DeckInk}}{%
+    \Line{父代改写自身代码，生成一个候}
+    \Line{选版本。}}
+  \SlideText{59.153}{66.812}{8.991}{10.968}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{蓝色路径\ ·\hspace*{1.387mm}评测与归档}}
+  \SlideText{59.153}{72.567}{8.277}{9.933}{\sffamily\color{DeckInk}}{%
+    \Line{候选版本执行编程任务，评测后}
+    \Line{可进入档案，供下一轮选择。}}
+  \SlideText{106.18}{66.812}{8.991}{10.968}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{RSI\ 的检验}}
+  \SlideText{106.18}{72.567}{8.282}{9.933}{\sffamily\color{DeckInk}}{%
+    \Line{让初代和新版本各自修改同一目}
+    \Line{标，在相同预算下比较改进增益。}}
+\end{SlideCanvas}
+\speak{44}
+\end{frame}
+
+\section{Orca 中的并行开发与多 Agent 协作}
+
+% 45  Orca 中的并行开发与多 Agent 协作
+\begin{frame}[plain,label=slide-45]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{33.028}{7.332}{8.945}{\sffamily\bfseries\color{SectionPale}}{%
+    \Line{章节\hspace*{1.662mm}/\hspace*{1.604mm}06}}
+  \SlideText{10.004}{45.85}{22.984}{28.271}{\sffamily\bfseries\color{white}}{%
+    \Line{Orca\ 中的并行开发与多\ Agent\ 协作}}
+  \SlideText{10.004}{60.558}{9.685}{11.816}{\sffamily\color{BlueWhite}}{%
+    \Line{Git worktree、任务交接与\ Bot\ 群组}}
+\end{SlideCanvas}
+\speak{45}
+\end{frame}
+
+% 46  一个 Git 仓库可以同时有多个工作目录
+\begin{frame}[plain,label=slide-46]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{06\hspace*{2.483mm}/\hspace*{2.458mm}Orca\hspace*{2.423mm}/\hspace*{2.376mm}Git worktree}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{一个\ Git\ 仓库可以同时有多个工作目录}}
+  \SlideBox{38.625}{20.875}{83.125}{11.5}{DeckE5EEF8}
+  \SlideText{41.272}{26.15}{11.112}{13.556}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{共享仓库}}
+  \SlideText{41.272}{31.028}{8.991}{10.968}{\sffamily\color{DeckInk}}{%
+    \Line{Git\ 对象库、提交历史和分支引用}}
+  \SlideRule{80.125}{32.375}{80.125}{36.25}{Deck527BA3}{0.837}{}
+  \SlideRule{43.875}{36.25}{116.75}{36.25}{Deck527BA3}{0.837}{}
+  \SlideRule{43.875}{36.25}{43.875}{40.5}{Deck527BA3}{0.837}{->}
+  \SlideRule{116.75}{36.25}{116.75}{40.5}{Deck527BA3}{0.837}{->}
+  \SlideBox{12.375}{41}{62.625}{22.625}{DeckF1F5F9}
+  \SlideBox{85.125}{41}{62.625}{22.625}{DeckF1F5F9}
+  \SlideText{15.133}{46.5}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{工作目录\ A}}
+  \SlideText{15.133}{53.05}{9.699}{11.833}{\sffamily\color{DeckInk}}{%
+    \Line{HEAD\ →\ 实现分支}}
+  \SlideText{15.133}{60.18}{8.986}{10.963}{\sffamily\color{DeckInk}}{%
+    \Line{暂存区\ A\hspace*{3.599mm}·\hspace*{3.484mm}检出的文件\ A}}
+  \SlideText{87.92}{46.5}{10.639}{12.98}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{工作目录\ B}}
+  \SlideText{87.92}{53.05}{9.699}{11.833}{\sffamily\color{DeckInk}}{%
+    \Line{HEAD\ →\ 测试分支}}
+  \SlideText{87.92}{60.18}{8.986}{10.963}{\sffamily\color{DeckInk}}{%
+    \Line{暂存区\ B\hspace*{3.593mm}·\hspace*{3.486mm}检出的文件\ B}}
+  \SlideBox{11.375}{72.25}{137.25}{8.125}{CodeWash}
+  \SlideText{13.258}{76.696}{8.282}{10.104}{\sffamily\color{DeckInk}}{%
+    \Line{A\ 执行\ git add reader.py\ 只更新\ A\ 的暂存区。合并时，同一行的改动仍可能冲突。}}
+\end{SlideCanvas}
+\speak{46}
+\end{frame}
+
+% 47  Orca 用 worktree 隔离并行开发
+\begin{frame}[plain,label=slide-47]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{06\hspace*{2.483mm}/\hspace*{2.458mm}Orca\hspace*{2.423mm}/\hspace*{2.329mm}并行工作区}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Orca\ 用\ worktree\ 隔离并行开发}}
+  \SlideText{12.004}{24.733}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{同一项目下的多个工作区}}
+  \SlideText{75.038}{24.733}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{切换后Agent和代码均会发生改变}}
+  \SlideImage{12}{28.25}{37.252}{40.585}{agent-harness-assets/orca-worktrees.png}
+  \SlideImage{75}{29.124}{39.752}{23.001}{agent-harness-assets/orca-branch-list.png}
+\end{SlideCanvas}
+\speak{47}
+\end{frame}
+
+% 48  会话交接让另一个 Agent 接续当前任务
+\begin{frame}[plain,label=slide-48]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{06\hspace*{2.483mm}/\hspace*{2.458mm}Orca\hspace*{2.423mm}/\hspace*{2.329mm}会话交接}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{会话交接让另一个\ Agent\ 接续当前任务}}
+  \SlideText{11.629}{24.692}{9.213}{11.239}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Hand off to agent\ ·\hspace*{1.416mm}本机交接窗口}}
+  \SlideImage{15.778}{32.135}{40.722}{23.74}{agent-harness-assets/orca-handoff-dialog.png}
+  \SlideText{93.797}{24.733}{9.921}{12.104}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{交接说明\ ·\hspace*{1.54mm}教学示例}}
+  \SlideText{93.797}{32.57}{8.513}{10.386}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{目标}}
+  \SlideText{110.305}{32.57}{8.513}{10.386}{\sffamily\color{DeckInk}}{%
+    \Line{兼容旧格式\ CSV。}}
+  \SlideText{93.797}{41.33}{8.513}{10.386}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{改动位置}}
+  \SlideText{110.305}{41.33}{8.513}{10.386}{\sffamily\color{DeckInk}}{%
+    \Line{实现分支的\ reader.py。}}
+  \SlideText{93.797}{50.087}{8.518}{10.392}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{已验证}}
+  \SlideText{110.305}{50.087}{8.518}{10.392}{\sffamily\color{DeckInk}}{%
+    \Line{旧格式样例测试通过。}}
+  \SlideText{93.797}{58.847}{8.518}{10.392}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{待决问题}}
+  \SlideText{110.305}{58.847}{8.518}{10.392}{\sffamily\color{DeckInk}}{%
+    \Line{空行应保留还是忽略。}}
+  \SlideBox{11.625}{71.375}{30.5}{8.25}{DeckEBF2F9}
+  \SlideText{13.508}{76.446}{8.991}{10.968}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{原会话保留}}
+  \SlideBox{49.875}{71.375}{51.625}{8.25}{DeckEBF2F9}
+  \SlideText{51.775}{76.446}{8.991}{10.968}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{从已有记录提取有限上下文}}
+  \SlideBox{110}{71.375}{38.25}{8.25}{DeckEBF2F9}
+  \SlideText{111.933}{76.446}{8.991}{10.968}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{接手\ Agent\ 开启新会话}}
+  \SlideRule{42.125}{75.375}{49.125}{75.375}{Deck527BA3}{0.837}{->}
+  \SlideRule{101.625}{75.375}{109.25}{75.375}{Deck527BA3}{0.837}{->}
+\end{SlideCanvas}
+\speak{48}
+\end{frame}
+
+% 49  任务编排记录负责人、依赖和完成回执
+\begin{frame}[plain,label=slide-49]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{06\hspace*{2.483mm}/\hspace*{2.458mm}Orca\hspace*{2.423mm}/\hspace*{2.329mm}任务编排}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{任务编排记录负责人、依赖和完成回执}}
+  \SlideText{11.504}{22.728}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{本机编排定义\ ·\hspace*{1.531mm}OrcaLearning}}
+  \SlideText{11.504}{27.817}{8.513}{10.386}{\sffamily\color{DeckInk}}{%
+    \Line{impl\ 与\ research\ 可并行；report\ 依赖\ impl，并等待决策门放行。}}
+  \SlideText{11.504}{68.253}{8.986}{10.963}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Task\ ·\ 任务}}
+  \SlideText{11.504}{73.679}{7.795}{9.51}{\sffamily\color{DeckInk}}{%
+    \Line{登记目标、依赖和验收标准。}}
+  \SlideText{57.653}{68.253}{8.986}{10.963}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{Dispatch\ ·\ 派发}}
+  \SlideText{57.653}{73.679}{7.795}{9.51}{\sffamily\color{DeckInk}}{%
+    \Line{把本次尝试交给指定\ worker。}}
+  \SlideText{103.803}{68.253}{8.986}{10.963}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{worker\_done\ ·\ 回执}}
+  \SlideText{103.803}{73.679}{7.795}{9.51}{\sffamily\color{DeckInk}}{%
+    \Line{返回结论、改动与验证证据。}}
+  \SlideImage{11.5}{31.528}{97.003}{28.597}{agent-harness-assets/orca-task-dependencies.png}
+\end{SlideCanvas}
+\speak{49}
+\end{frame}
+
+% 50  Orca Bot 群组中的定向协作
+\begin{frame}[plain,label=slide-50]
+\begin{SlideCanvas}
+  \SlideText{12.004}{6.675}{7.795}{9.51}{\sffamily\bfseries\color{DeckLabel}}{%
+    \Line{06\hspace*{2.483mm}/\hspace*{2.458mm}Orca\hspace*{2.423mm}/\hspace*{2.376mm}Bot\ 群组}}
+  \SlideText{12.004}{14.555}{13.901}{17.02}{\sffamily\bfseries\color{DeckInk}}{%
+    \Line{Orca Bot\ 群组中的定向协作}}
+  \SlideText{11.379}{23.353}{9.931}{12.115}{\sffamily\color{DeckInk}}{%
+    \Line{在\ DotGroup\ 群里，@\ 指定一个\ Bot，群消息会显示提问方向及对应的回应。}}
+  \SlideBox{11.375}{31.625}{34.5}{0.375}{ZJUBlue}
+  \SlideText{11.379}{36.992}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{群组与成员}}
+  \SlideBox{52.875}{31.625}{50.625}{0.375}{ZJUBlue}
+  \SlideText{52.9}{36.992}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{提问与回应}}
+  \SlideBox{112.375}{31.625}{35.375}{0.375}{ZJUBlue}
+  \SlideText{112.433}{36.992}{9.931}{12.115}{\sffamily\bfseries\color{ZJUBlue}}{%
+    \Line{群主页状态}}
+  \SlideImage{11.5}{42.701}{31.625}{4.472}{agent-harness-assets/orca-bot-group.png}
+  \SlideImage{11.875}{49.489}{30.5}{3.647}{agent-harness-assets/orca-member-research.png}
+  \SlideImage{11.875}{55.664}{30.375}{3.171}{agent-harness-assets/orca-member-spark.png}
+  \SlideImage{52.875}{41.678}{51.75}{10.269}{agent-harness-assets/orca-research-to-spark.png}
+  \SlideImage{52.875}{55.943}{51.75}{9.864}{agent-harness-assets/orca-spark-to-research.png}
+  \SlideImage{113.694}{42.75}{32.487}{18.875}{agent-harness-assets/orca-group-status.png}
+  \SlideBox{11.375}{72.25}{137.25}{8.125}{CodeWash}
+  \SlideText{13.258}{76.696}{8.282}{10.104}{\sffamily\color{DeckInk}}{%
+    \Line{适合多角色交互开发协作完成任务}}
+\end{SlideCanvas}
+\speak{50}
+\end{frame}
+
+% 51  谢谢聆听
+\begin{frame}[plain,label=slide-51]
+\begin{SlideCanvas}[white]
+  \SlideBox{0}{0}{160}{90}{ZJUBlue}
+  \SlideImage{10.036}{6.088}{30.178}{8.45}{assets-zju/zju-name-white.pdf}
+  \SlideText{10.004}{42.247}{30.082}{36.929}{\sffamily\bfseries\color{white}}{%
+    \Line{谢谢聆听}}
+  \SlideText{10.254}{54.592}{15.132}{18.461}{\sffamily\bfseries\color{BlueWhite}}{%
+    \Line{欢迎提问与讨论}}
+  \SlideText{10.254}{72.317}{9.699}{11.833}{\sffamily\color{BlueWhite}}{%
+    \Line{\insertauthor{}\hspace*{1.899mm}/\hspace*{1.935mm}\insertinstitute{}}}
+\end{SlideCanvas}
+\speak{51}
+\end{frame}
+\end{document}

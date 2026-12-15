@@ -1,0 +1,267 @@
+% Copyright (c) 2026 Wang Yang (王阳) and contributors
+% SPDX-License-Identifier: CC-BY-SA-4.0
+% Adapted from HUST Beamer v0.7.1 for Zhejiang University slides.
+% Institutional marks are excluded from the code license. See NOTICE.md.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemezju}[2026/12/15 Unofficial ZJU Beamer theme]
+
+\RequirePackage{etoolbox}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\RequirePackage{xcolor}
+
+\mode<presentation>
+
+% Shared geometry tokens. Branded pages use the physical safe grid; ordinary
+% frames use a wider title field and an inset reading field.
+\newlength{\zju@margin}
+\newlength{\zju@contentwidth}
+\newlength{\zju@coverfieldwidth}
+\newlength{\zju@frametitlemargin}
+\newlength{\zju@frametitlewidth}
+\newlength{\zju@bodymarginleft}
+\newlength{\zju@bodymarginright}
+\setlength{\zju@margin}{10mm}
+\setlength{\zju@contentwidth}{%
+  \dimexpr\paperwidth-2\zju@margin\relax}
+\setlength{\zju@coverfieldwidth}{60mm}
+\setlength{\zju@frametitlemargin}{12mm}
+\setlength{\zju@frametitlewidth}{136mm}
+\setlength{\zju@bodymarginleft}{17mm}
+\setlength{\zju@bodymarginright}{28mm}
+
+% Public metadata hooks.
+\newcommand{\zju@department}{}
+\newcommand{\zju@departmenten}{}
+\newcommand{\zju@departmentshort}{}
+\newcommand{\zju@event}{}
+\newcommand{\zju@eventen}{}
+\newcommand{\zju@sectionnote}{}
+\newcommand{\zju@coverimage}{}
+\newcommand{\zju@coverimageoptions}{}
+\newcommand{\zju@assetpath}{assets-zju}
+\newcommand{\zju@customlogo}{}
+\newcommand{\zju@emblemfile}{}
+\newcommand{\zju@emblemwhitefile}{}
+\newcommand{\zju@namefile}{}
+\newcommand{\zju@namewhitefile}{}
+\newif\ifzju@hascustomlogo
+\zju@hascustomlogofalse
+
+\newcommand{\zjusetdepartment}[1]{\renewcommand{\zju@department}{#1}}
+\newcommand{\zjusetdepartmenten}[1]{%
+  \renewcommand{\zju@departmenten}{#1}}
+% Retained for source compatibility; light-page footers are pagination-only.
+\newcommand{\zjusetdepartmentshort}[1]{%
+  \renewcommand{\zju@departmentshort}{#1}}
+\newcommand{\zjusetevent}[1]{\renewcommand{\zju@event}{#1}}
+\newcommand{\zjuseteventen}[1]{\renewcommand{\zju@eventen}{#1}}
+\newcommand{\zjusetsectionnote}[1]{\gdef\zju@sectionnote{#1}}
+\newcommand{\zjusetcoverimage}[2][]{%
+  \renewcommand{\zju@coverimageoptions}{#1}%
+  \renewcommand{\zju@coverimage}{#2}}
+\newcommand{\zjuclearcoverimage}{%
+  \renewcommand{\zju@coverimageoptions}{}%
+  \renewcommand{\zju@coverimage}{}}
+\newcommand{\zjusetassetpath}[1]{\renewcommand{\zju@assetpath}{#1}}
+\newcommand{\zjusetlogo}[1]{%
+  \renewcommand{\zju@customlogo}{#1}%
+  \zju@hascustomlogotrue
+}
+
+% Resolve the bundled vector assets late so \zjusetassetpath may be used in
+% the document preamble. The parent-directory fallback supports compilation from the
+% example directory.
+\newcommand{\zju@resolveassets}{%
+  \IfFileExists{\zju@assetpath/zju-emblem-color.pdf}{%
+    \gdef\zju@emblemfile{\zju@assetpath/zju-emblem-color.pdf}%
+  }{%
+    \IfFileExists{../\zju@assetpath/zju-emblem-color.pdf}{%
+      \gdef\zju@emblemfile{../\zju@assetpath/zju-emblem-color.pdf}%
+    }{}%
+  }%
+  \IfFileExists{\zju@assetpath/zju-name-blue.pdf}{%
+    \gdef\zju@namefile{\zju@assetpath/zju-name-blue.pdf}%
+  }{%
+    \IfFileExists{../\zju@assetpath/zju-name-blue.pdf}{%
+      \gdef\zju@namefile{../\zju@assetpath/zju-name-blue.pdf}%
+    }{}%
+  }%
+  \IfFileExists{\zju@assetpath/zju-emblem-white.pdf}{%
+    \gdef\zju@emblemwhitefile{\zju@assetpath/zju-emblem-white.pdf}%
+  }{%
+    \IfFileExists{../\zju@assetpath/zju-emblem-white.pdf}{%
+      \gdef\zju@emblemwhitefile{%
+        ../\zju@assetpath/zju-emblem-white.pdf}%
+    }{}%
+  }%
+  \IfFileExists{\zju@assetpath/zju-name-white.pdf}{%
+    \gdef\zju@namewhitefile{\zju@assetpath/zju-name-white.pdf}%
+  }{%
+    \IfFileExists{../\zju@assetpath/zju-name-white.pdf}{%
+      \gdef\zju@namewhitefile{../\zju@assetpath/zju-name-white.pdf}%
+    }{}%
+  }%
+  \ifx\zju@emblemfile\@empty
+    \PackageWarningNoLine{beamerthemezju}{%
+      Official emblem asset not found. Set \string\zjusetassetpath\space
+      to the directory containing zju-emblem-color.pdf%
+    }%
+  \fi
+  \ifx\zju@namefile\@empty
+    \PackageWarningNoLine{beamerthemezju}{%
+      Official wordmark asset not found. Set \string\zjusetassetpath\space
+      to the directory containing zju-name-blue.pdf%
+    }%
+  \fi
+  \ifx\zju@emblemwhitefile\@empty
+    \PackageWarningNoLine{beamerthemezju}{%
+      Inverse emblem asset not found. Set \string\zjusetassetpath\space
+      to the directory containing zju-emblem-white.pdf%
+    }%
+  \fi
+  \ifx\zju@namewhitefile\@empty
+    \PackageWarningNoLine{beamerthemezju}{%
+      Inverse wordmark asset not found. Set \string\zjusetassetpath\space
+      to the directory containing zju-name-white.pdf%
+    }%
+  \fi
+}
+\AtBeginDocument{\zju@resolveassets}
+
+\newcommand{\zjubrandmark}[1][10mm]{%
+  \ifzju@hascustomlogo
+    \resizebox{!}{#1}{\zju@customlogo}%
+  \else
+    \ifx\zju@emblemfile\@empty
+      \relax
+    \else
+      \includegraphics[height=#1]{\zju@emblemfile}%
+    \fi
+  \fi
+}
+
+\newcommand{\zjuwordmark}[1][46mm]{%
+  \ifx\zju@namefile\@empty
+    \relax
+  \else
+    \includegraphics[width=#1]{\zju@namefile}%
+  \fi
+}
+
+\newcommand{\zjubrandmarkinverse}[1][10mm]{%
+  \ifzju@hascustomlogo
+    \resizebox{!}{#1}{\zju@customlogo}%
+  \else
+    \ifx\zju@emblemwhitefile\@empty
+      \zjubrandmark[#1]%
+    \else
+      \includegraphics[height=#1]{\zju@emblemwhitefile}%
+    \fi
+  \fi
+}
+
+\newcommand{\zjuwordmarkinverse}[1][30mm]{%
+  \ifx\zju@namewhitefile\@empty
+    \relax
+  \else
+    \includegraphics[width=#1]{\zju@namewhitefile}%
+  \fi
+}
+
+% Shared physical-page notation, including title and section dividers.
+\newcommand{\zju@twodigits}[1]{\ifnum#1<10 0\fi#1}
+\newcommand{\zju@displaypagenumber}{%
+  \zju@twodigits{\insertpagenumber}%
+  \hspace{1mm}{\color{ZJUFrameRule}/}\hspace{1mm}%
+  {\color{ZJUMuted}\zju@twodigits{\insertdocumentendpage}}%
+}
+\newcommand{\zju@displaypagenumberinverse}{%
+  {\color{white}\zju@twodigits{\insertpagenumber}}%
+  \hspace{1mm}{\color{ZJUBluePale}/}\hspace{1mm}%
+  {\color{ZJUBluePale}\zju@twodigits{\insertdocumentendpage}}%
+}
+
+% Editorial utilities used by the example and available to users.
+\newcommand{\zjukicker}[1]{%
+  {\usebeamerfont{zju kicker}\usebeamercolor[fg]{zju kicker}#1}%
+}
+\newcommand<>{\zjuitem}[2]{%
+  \item#3%
+  {\usebeamerfont{zju item title}%
+    \usebeamercolor[fg]{zju item title}#1\par}%
+  \ifstrempty{#2}{}{%
+    \vspace{0.25mm}%
+    {\usebeamerfont{zju item note}%
+      \usebeamercolor[fg]{zju item note}#2\par}%
+  }%
+}
+\newcommand{\zjumetric}[2]{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=2mm]{zju metric card}%
+    {\usebeamerfont{zju metric}\usebeamercolor[fg]{zju metric}#1\par}%
+    \vspace{0.5mm}%
+    {\usebeamerfont{zju metric label}%
+      \usebeamercolor[fg]{zju metric label}#2\par}%
+  \end{beamercolorbox}%
+}
+\newcommand{\zjuoutlineitem}[3]{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=0pt]{zju outline item}%
+    \makebox[14mm][l]{%
+      {\usebeamerfont{zju outline number}%
+        \usebeamercolor[fg]{zju outline number}#1}}%
+    \parbox[t]{\dimexpr\linewidth-14mm\relax}{%
+      {\usebeamerfont{zju outline title}#2\par}%
+      \vspace{0.35mm}%
+      {\usebeamerfont{zju outline note}%
+        \usebeamercolor[fg]{zju outline note}#3\par}%
+    }%
+    \par\vspace{1.4mm}%
+  \end{beamercolorbox}%
+}
+\newcommand{\zjuclosing}[3]{%
+  \makebox[\linewidth][l]{%
+    \hspace*{\dimexpr\zju@margin-\zju@bodymarginleft\relax}%
+    \begin{minipage}[c]{\zju@contentwidth}
+      \raggedright
+      {\usebeamerfont{zju closing title}%
+        \usebeamercolor[fg]{zju closing title}#1\par}%
+      \vspace{3mm}%
+      {\usebeamerfont{zju closing subtitle}%
+        \usebeamercolor[fg]{zju closing subtitle}#2\par}%
+      \vspace{7mm}%
+      {\usebeamerfont{zju closing detail}%
+        \usebeamercolor[fg]{zju closing detail}#3\par}%
+    \end{minipage}%
+  }%
+}
+
+% Moloch remains the structural base; ZJU replaces its visual templates.
+\RequirePackage{beamerthememoloch}
+\molochset{
+  progressbar=none,
+  sectionpage=simple,
+  subsectionpage=none
+}
+\beamer@centeredfalse
+\AtBeginDocument{\beamer@centeredfalse}
+
+% Keep the content baseline fixed. Beamer's stock `t` alignment contains
+% stretchable top glue, so sparse and dense frames otherwise start at visibly
+% different heights.
+\define@key{beamerframe}{t}[true]{%
+  \beamer@frametopskip=2mm\relax
+  \beamer@framebottomskip=0pt plus 1fill\relax
+  \beamer@frametopskipautobreak=\beamer@frametopskip\relax
+  \beamer@framebottomskipautobreak=\beamer@framebottomskip\relax
+}
+
+\usecolortheme{zju}
+\usefonttheme{zju}
+\useinnertheme{zju}
+\useoutertheme{zju}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+
+\mode<all>
+\endinput

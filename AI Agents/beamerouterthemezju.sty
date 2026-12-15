@@ -1,0 +1,93 @@
+% Copyright (c) 2026 Wang Yang (王阳) and contributors
+% SPDX-License-Identifier: CC-BY-SA-4.0
+% Adapted from HUST Beamer v0.7.1 for Zhejiang University slides.
+% Institutional marks are excluded from the code license. See NOTICE.md.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerouterthemezju}[2026/12/15 ZJU outer theme]
+
+\mode<presentation>
+
+\providecommand{\tikzexternaldisable}{}
+\providecommand{\tikzexternalenable}{}
+
+% The title is drawn against the physical page rather than the flow box.
+% The empty 21 mm box preserves the compact title field; no decorative rule.
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[
+    wd=\paperwidth,
+    ht=21mm,
+    dp=0pt,
+    sep=0pt
+  ]{frametitle}%
+    \tikzexternaldisable
+    \begin{tikzpicture}[remember picture,overlay]
+      \node[
+        anchor=north west,
+        xshift=\zju@frametitlemargin,
+        yshift=-4.8mm,
+        text width=\zju@frametitlewidth,
+        align=left,
+        inner sep=0pt,
+        font=\usebeamerfont{zju frame label},
+        text=ZJUFrameBlueSoft
+      ] at (current page.north west) {%
+        \ifx\secname\@empty
+          学术报告
+        \else
+          \zju@twodigits{\insertsectionnumber}
+          \hspace{1.1mm}{\color{ZJUFrameRule}/}\hspace{1.1mm}%
+          \secname
+        \fi
+      };
+      \node[
+        anchor=north west,
+        xshift=\zju@frametitlemargin,
+        yshift=-10.2mm,
+        text width=\zju@frametitlewidth,
+        align=left,
+        inner sep=0pt,
+        font=\usebeamerfont{frametitle},
+        text=fg
+      ] at (current page.north west) {\insertframetitle};
+    \end{tikzpicture}%
+    \tikzexternalenable
+  \end{beamercolorbox}%
+}
+
+% Light pages carry pagination only. School identity is reserved for the
+% cover, section dividers, and closing page.
+\newcommand{\zju@drawlightpagenumber}{%
+  \node[
+    anchor=south east,
+    xshift=-\zju@margin,
+    yshift=2.45mm,
+    text=ZJUFrameBlue,
+    font=\usebeamerfont{footline}
+  ] at (current page.south east) {\bfseries\zju@displaypagenumber};
+}
+
+\setbeamertemplate{footline}{%
+  \ifbool{moloch@standout}{}{%
+    \leavevmode%
+    \begin{beamercolorbox}[
+      wd=\paperwidth,
+      ht=3.3ex,
+      dp=1.55ex
+    ]{footline}%
+      \tikzexternaldisable
+      \begin{tikzpicture}[remember picture,overlay]
+        \zju@drawlightpagenumber
+      \end{tikzpicture}%
+      \tikzexternalenable
+    \end{beamercolorbox}%
+  }%
+}
+
+\setbeamersize{
+  text margin left=\zju@bodymarginleft,
+  text margin right=\zju@bodymarginright
+}
+
+\mode<all>
+\endinput

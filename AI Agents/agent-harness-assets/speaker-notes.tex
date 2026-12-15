@@ -1,0 +1,298 @@
+% 按当前演示文稿的实际页序保存讲者备注。
+\expandafter\def\csname seminarNotes1\endcsname{%
+  建议用时 1 分钟\par
+  开场可以先问：模型已经生成“写入成功”几个字，怎样知道文件真的改了？要回答这个问题，需要依次说明模型如何决策、观察怎样进入下一次调用，以及运行时如何保存状态和验证产物。\par
+  参考资料\par
+  腾讯程序员 · Agent 与 Harness  \url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes2\endcsname{%
+  建议用时 1 分钟\par
+  第一部分的时间含开场和本页。五章的顺序对应一次模型调用怎样逐步发展为可恢复的系统。每个局部示例只用来说明本节的机制，最后十分钟预留给实验设计。\par
+}
+\expandafter\def\csname seminarNotes3\endcsname{%
+  建议用时 1 分钟\par
+  从单次调用的输入输出讲起。加入对话历史后，模型可以接续发言；加入实际执行的工具与返回观察后，模型才能依据环境选择下一步。\par
+}
+\expandafter\def\csname seminarNotes4\endcsname{%
+  简单过一下不同架构就行\par
+}
+\expandafter\def\csname seminarNotes5\endcsname{%
+}
+\expandafter\def\csname seminarNotes6\endcsname{%
+}
+\expandafter\def\csname seminarNotes7\endcsname{%
+  这里介绍思维链是为了后面衔接后面工具调用的内容\par
+  思考模式下的思维链的结束标记</think>由模型给出\par
+  V4.1里面思考强度已经使用了数字来告诉模型\par
+  \url{https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/main/encoding/README.md}\par
+}
+\expandafter\def\csname seminarNotes8\endcsname{%
+  \url{https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813/blob/main/encoding/README.md\#reasoning-effort}\par
+  Reasoning Effort: Absolute maximum with no shortcuts permitted.\par
+  You MUST be very thorough in your thinking and comprehensively decompose the problem to resolve the root cause, rigorously stress-testing your logic against all potential paths, edge cases, and adversarial scenarios.\par
+  Explicitly write out your entire deliberation process, documenting every intermediate step, considered alternative, and rejected hypothesis to ensure absolutely no assumption is left unchecked.\par
+  Reasoning Effort: Beyond maximum — exhaustive, relentless, and uncompromising.\par
+  You MUST reason with the utmost depth and rigor, leaving absolutely nothing to chance: exhaustively decompose the problem into its most fundamental components, trace every causal chain to its root, and resolve the underlying cause rather than any surface symptom.\par
+  Do not stop reasoning until you have independently verified the solution from multiple angles and are certain that no assumption remains unchecked and no error remains undiscovered.\par
+}
+\expandafter\def\csname seminarNotes9\endcsname{%
+  读右图时，从模型到 Action，再沿搜索工具的返回路径回到工作记忆。模型提出动作，程序执行，观察进入下一次调用。WebGPT 已包含交互闭环；ReAct 把显式语言推理加入轨迹。现代接口可以直接提供结构化动作，无需解析或展示内部推理。\par
+  参考资料\par
+  Nakano 等 · WebGPT  \url{https://openai.com/index/webgpt/}\par
+  Yao 等 · ReAct  \url{https://arxiv.org/abs/2210.03629}\par
+  腾讯程序员 · Agent 与 Harness  \url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes10\endcsname{%
+  建议用时 3 分钟\par
+  读右图时，从模型到 Action，再沿搜索工具的返回路径回到工作记忆。模型提出动作，程序执行，观察进入下一次调用。WebGPT 已包含交互闭环；ReAct 把显式语言推理加入轨迹。现代接口可以直接提供结构化动作，无需解析或展示内部推理。\par
+  参考资料\par
+  Nakano 等 · WebGPT  \url{https://openai.com/index/webgpt/}\par
+  Yao 等 · ReAct  \url{https://arxiv.org/abs/2210.03629}\par
+  腾讯程序员 · Agent 与 Harness  \url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes11\endcsname{%
+  建议用时 3 分钟\par
+  P017、会议信息与调用 ID 均为教学示意。名称和参数是模型提出的动作；返回的会议标识来自实际执行。OpenAI 在 2023 年将函数调用带入模型 API。以 Responses API 为例，函数结果按 call\_id 关联。并发时也应按标识配对。\par
+  参考资料\par
+  OpenAI · Function calling  \url{https://developers.openai.com/api/docs/guides/function-calling?api-mode=responses}\par
+  OpenAI · 2023 年接口公告  \url{https://openai.com/index/function-calling-and-other-api-updates/}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes12\endcsname{%
+  建议用时 3 分钟\par
+  P017、会议信息与调用 ID 均为教学示意。名称和参数是模型提出的动作；返回的会议标识来自实际执行。OpenAI 在 2023 年将函数调用带入模型 API。以 Responses API 为例，函数结果按 call\_id 关联。并发时也应按标识配对。\par
+  参考资料\par
+  OpenAI · Function calling  \url{https://developers.openai.com/api/docs/guides/function-calling?api-mode=responses}\par
+  OpenAI · 2023 年接口公告  \url{https://openai.com/index/function-calling-and-other-api-updates/}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes13\endcsname{%
+  建议用时 3 分钟\par
+  P017、会议信息与调用 ID 均为教学示意。名称和参数是模型提出的动作；返回的会议标识来自实际执行。OpenAI 在 2023 年将函数调用带入模型 API。以 Responses API 为例，函数结果按 call\_id 关联。并发时也应按标识配对。\par
+  参考资料\par
+  OpenAI · Function calling  \url{https://developers.openai.com/api/docs/guides/function-calling?api-mode=responses}\par
+  OpenAI · 2023 年接口公告  \url{https://openai.com/index/function-calling-and-other-api-updates/}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes14\endcsname{%
+  建议用时 3 分钟\par
+  P017、会议信息与调用 ID 均为教学示意。名称和参数是模型提出的动作；返回的会议标识来自实际执行。OpenAI 在 2023 年将函数调用带入模型 API。以 Responses API 为例，函数结果按 call\_id 关联。并发时也应按标识配对。\par
+  参考资料\par
+  OpenAI · Function calling  \url{https://developers.openai.com/api/docs/guides/function-calling?api-mode=responses}\par
+  OpenAI · 2023 年接口公告  \url{https://openai.com/index/function-calling-and-other-api-updates/}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes15\endcsname{%
+  建议用时 3 分钟\par
+  P017、会议信息与调用 ID 均为教学示意。名称和参数是模型提出的动作；返回的会议标识来自实际执行。OpenAI 在 2023 年将函数调用带入模型 API。以 Responses API 为例，函数结果按 call\_id 关联。并发时也应按标识配对。\par
+  参考资料\par
+  OpenAI · Function calling  \url{https://developers.openai.com/api/docs/guides/function-calling?api-mode=responses}\par
+  OpenAI · 2023 年接口公告  \url{https://openai.com/index/function-calling-and-other-api-updates/}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes16\endcsname{%
+  建议用时 1 分钟\par
+  会话越长，原始记录与当前模型可见内容越容易分离。将可见的工作记忆和可回查的持久记录分开讨论，再解释修订与检索。\par
+}
+\expandafter\def\csname seminarNotes17\endcsname{%
+  建议用时 3 分钟\par
+  用科研项目说明三种用途。某次测量的原始记录属于经历，误差的统一定义属于项目知识，复算及核验步骤可以写成脚本。长期保存的信息只有经过选取和注入才进入本轮模型输入。图中可替换存储后端，三类记忆也不要求三个独立数据库。\par
+  参考资料\par
+  Sumers 等 · CoALA  \url{https://arxiv.org/abs/2309.02427}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+  腾讯程序员 · Agent 与 Harness  \url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+}
+\expandafter\def\csname seminarNotes18\endcsname{%
+  这里保存的是以后每次更新周报时都要执行的流程。SKILL.md 可以在相关任务出现时被加载并指导操作。\par
+}
+\expandafter\def\csname seminarNotes19\endcsname{%
+  语义记忆保存项目约定的计算口径。检索可以帮助找到相关定义；引用时仍要确认其适用的项目与版本。\par
+}
+\expandafter\def\csname seminarNotes20\endcsname{%
+  这是一条具体任务的历史记录。它可用于回答为什么当时更新了周报，以及如何确认更新成功。\par
+}
+\expandafter\def\csname seminarNotes21\endcsname{%
+  建议用时 1 分钟\par
+  当动作能够改变外部状态，循环之外还需要管理批准、进度、回执和验收。下面先交代六项职责，再集中分析写入成功与回执落盘之间的故障窗口。\par
+}
+\expandafter\def\csname seminarNotes22\endcsname{%
+  让听众先读完整函数，然后只看光标前的前缀。样例假设 pandas 已作为 pd 导入、CSV 含 seed 列。下面的普通续写是一个可能的输出。\par
+  参考资料\par
+  Bavarian et al. (2022), Efficient Training of Language Models to Fill in the Middle — \url{https://arxiv.org/abs/2207.14255}\par
+}
+\expandafter\def\csname seminarNotes23\endcsname{%
+  FIM 训练把选定的中间片段移到其两侧上下文之后，使自回归模型学习条件补全。哨兵标记随模型而变。编辑器负责选择上下文、应用候选和运行测试。\par
+  参考资料\par
+  Bavarian et al. (2022), Efficient Training of Language Models to Fill in the Middle — \url{https://arxiv.org/abs/2207.14255}\par
+}
+\expandafter\def\csname seminarNotes24\endcsname{%
+  左侧是实验室的假设任务，右侧是 Anthropic 文章独立列出的五个服务配置示例；两者不是同一组测量。工具越相似，全量注入还可能增加误选的机会。\par
+  参考资料\par
+  Anthropic, Introducing advanced tool use on the Claude Developer Platform — \url{https://www.anthropic.com/research/advanced-tool-use}\par
+}
+\expandafter\def\csname seminarNotes25\endcsname{%
+  这里给的是示意工具名。Tool Search 方案通常让搜索入口与少数高频工具常驻，其他工具设置延迟加载。评估时应同时看 token、工具检索召回及端到端成功率。\par
+  参考资料\par
+  Anthropic, Introducing advanced tool use on the Claude Developer Platform — \url{https://www.anthropic.com/research/advanced-tool-use}\par
+}
+\expandafter\def\csname seminarNotes26\endcsname{%
+  假设 IDE、命令行和网页助手都需要读取同一套 Slurm 作业信息。幻灯片中是可能出现的三种私有接入约定，并非具体产品测量。\par
+  参考资料\par
+  Model Context Protocol, Architecture overview — \url{https://modelcontextprotocol.io/docs/learn/architecture}\par
+}
+\expandafter\def\csname seminarNotes27\endcsname{%
+  客户端在 Agent 宿主中；MCP 服务端再适配 Slurm。模型厂商的 Function Calling 格式仍由宿主负责映射。MCP 还支持资源与提示等，此处只展示工具。认证、作业归属与实际执行权限需按部署落实。\par
+  参考资料\par
+  Model Context Protocol, Architecture overview — \url{https://modelcontextprotocol.io/docs/learn/architecture}\par
+}
+\expandafter\def\csname seminarNotes28\endcsname{%
+  论文号、会议号和调用 ID 均为教学示例。两个 API 都可承载工具调用循环。区分用户轮次、模型请求、外部工具执行三者。\par
+  参考资料\par
+  OpenAI, Migrate to the Responses API — \url{https://developers.openai.com/api/docs/guides/migrate-to-responses}\par
+  OpenAI, Function calling — \url{https://developers.openai.com/api/docs/guides/function-calling}\par
+}
+\expandafter\def\csname seminarNotes29\endcsname{%
+  代码展示第二次请求的关键字段。assistant\_msg 表示模型先前带 tool\_calls 的助手消息，result\_json 是实际执行返回的序列化文本。Responses 在保留对应响应的场景可用 previous\_response\_id，也可手工传递 Items；调用标识与响应标识承担不同职责。\par
+  参考资料\par
+  OpenAI, Migrate to the Responses API — \url{https://developers.openai.com/api/docs/guides/migrate-to-responses}\par
+  OpenAI, Function calling — \url{https://developers.openai.com/api/docs/guides/function-calling}\par
+}
+\expandafter\def\csname seminarNotes30\endcsname{%
+  DeepSeek 论文表 3 复现已有实体解析分析，说明多 token 名称的表示可随层深逐渐形成。这个示例解释设计动机，不能由此断言每个实体需要固定数量的层。\par
+  参考资料\par
+  Cheng et al., Conditional Memory via Scalable Lookup, § 2 and Table 3 — \url{https://arxiv.org/html/2601.07372v1}\par
+  DeepSeek Engram implementation — \url{https://github.com/deepseek-ai/Engram}\par
+}
+\expandafter\def\csname seminarNotes31\endcsname{%
+  Engram 是训练得到的模型内部模块。论文以多头哈希检索不同阶 N-gram 的可训练嵌入，随后做上下文门控并融合。常数时间指查询复杂度；不意味着整个模型推理恒定开销或实体事实总能正确召回。\par
+  参考资料\par
+  Cheng et al., Conditional Memory via Scalable Lookup, § 2 and Table 3 — \url{https://arxiv.org/html/2601.07372v1}\par
+  DeepSeek Engram implementation — \url{https://github.com/deepseek-ai/Engram}\par
+}
+\expandafter\def\csname seminarNotes32\endcsname{%
+}
+\expandafter\def\csname seminarNotes33\endcsname{%
+  建议用时 4 分钟\par
+  六项是分析维度。可以从一次工具请求追踪：装配工具声明，循环接收请求，执行器路由，权限层判定，状态层记录，事件层向客户端发进度。耗时和 token 记录还可用来复盘同一任务在不同配置下的代价。\par
+  参考资料\par
+  OpenAI · Codex App Server  \url{https://openai.com/index/unlocking-the-codex-harness/}\par
+  Anthropic · Long-running agents  \url{https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents}\par
+  同文转载  \url{https://ilearnai.online/archives/945/}\par
+}
+\expandafter\def\csname seminarNotes34\endcsname{%
+  这一章沿原文顺序讨论四个项目。请听众分别关注每轮读取什么、客户端如何观察任务、哪些动作允许执行，以及下次任务如何复用经验。\par
+  参考资料\par
+  ivanxxie、davoszhang，《从一次 LLM 调用到完整 Harness，Agent 到底经历了什么？》　\url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+}
+\expandafter\def\csname seminarNotes35\endcsname{%
+  用一个修复任务解释极简工具集：read 能查看输入样例，edit 做局部修改，bash 运行测试。会话以树状 JSONL 保存，活动叶的祖先链和适用的压缩记录决定本轮上下文。精简工具和上下文有机会降低开销，具体收益取决于任务、模型与配置。Pi 的扩展或外部容器可以承担额外权限与隔离要求。\par
+  参考资料\par
+  ivanxxie、davoszhang，《从一次 LLM 调用到完整 Harness，Agent 到底经历了什么？》　\url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  \url{https://pi.dev/}\par
+  \url{https://docs.pi.dev/latest/session-format}\par
+  \url{https://docs.pi.dev/latest/security}\par
+}
+\expandafter\def\csname seminarNotes36\endcsname{%
+  引导听众沿图读两条路径。第一条是角色：Plan 与 Build 是面向用户的角色，Explore 可由主任务调用，各角色的工具许可可分别配置。第二条是状态：一次回复可有多个 Part；服务端留存已有消息与执行记录，客户端订阅后续事件。文章所分析的实现把消息及部件投影到 SQLite。服务端仍需处理事件顺序、持久化和压缩。\par
+  参考资料\par
+  ivanxxie、davoszhang，《从一次 LLM 调用到完整 Harness，Agent 到底经历了什么？》　\url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  \url{https://opencode.ai/docs/agents/}\par
+  \url{https://opencode.ai/docs/server/}\par
+  \url{https://github.com/anomalyco/opencode}\par
+}
+\expandafter\def\csname seminarNotes37\endcsname{%
+  从一次需要网络访问的工具请求讲审批。具体是否弹出审批、是否可申请例外，由部署策略决定。沿图再读任务生命周期：App Server 向不同入口提供协议，Thread Manager 找到活动线程或根据持久历史恢复，Turn 的 Item 事件展示进度。fork 可从已有历史派生独立分支。一次工具完成与产物已通过验收是两个判断。\par
+  参考资料\par
+  ivanxxie、davoszhang，《从一次 LLM 调用到完整 Harness，Agent 到底经历了什么？》　\url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  \url{https://openai.com/index/unlocking-the-codex-harness/}\par
+  \url{https://developers.openai.com/codex/app-server}\par
+  \url{https://github.com/openai/codex}\par
+}
+\expandafter\def\csname seminarNotes38\endcsname{%
+  文章讨论的是模型外部的经验积累。会话轨迹保存发生过的事，持久记忆保存稳定事实和偏好，Skill 保存可复用步骤，后台整理可把经验写入或更新这些载体。教学示例可以分两轮验证：先纠正统计口径，再清空当前对话，检查新一轮能否检索并正确应用。仅看到一条记忆写入记录，还不足以证明后续任务改善。\par
+  参考资料\par
+  ivanxxie、davoszhang，《从一次 LLM 调用到完整 Harness，Agent 到底经历了什么？》　\url{https://mp.weixin.qq.com/s/kZZac-VBgnQIZeookE9Y8g}\par
+  \url{https://github.com/NousResearch/hermes-agent}\par
+  \url{https://hermesagent.com/docs/user-guide/features/memory}\par
+  \url{https://hermesagent.com/docs/user-guide/features/skills}\par
+  \url{https://hermesagent.com/docs/user-guide/features/cron}\par
+}
+\expandafter\def\csname seminarNotes39\endcsname{%
+  本章依次介绍协作分工、长任务执行与恢复、权限和验收、垂直领域应用，以及递归自我改进的评估。\par
+  参考资料\par
+  组会提供的「五、发展方向」导图。\par
+}
+\expandafter\def\csname seminarNotes40\endcsname{%
+  Orca 是可运行多个编码 Agent 的桌面环境，可用独立 Git worktree 和终端隔离任务。这里的 CSV 需求和三路分工是教学场景。开始前由负责人确定输入输出约定，每个分支写明验收命令；集成者检查各分支假设和测试结果，再合并与复测。若任务必须顺序访问同一状态，交接成本可能抵消并行收益。对照单 Agent 时同时看墙钟耗时、总调用量和最终通过率。\par
+  参考资料\par
+  Orca 官方文档 · \url{https://orca.dev/docs}\par
+  Orca 工作区隔离 · \url{https://orca.dev/docs/model/worktrees}\par
+}
+\expandafter\def\csname seminarNotes41\endcsname{%
+  OpenAI dot 是可在对话间隙推进工作、持续跟进或执行周期性任务的产品示例。图中训练作业、检查点字段和幂等恢复步骤是为组会设计的通用运行时方案，不代表 dot 公开承诺了这些内部实现。区分服务可唤醒、任务跨多个执行阶段持续、进程重启后从一致状态恢复。\par
+  参考资料\par
+  OpenAI · Introducing dots · \url{https://openai.com/index/introducing-dots/}\par
+  OpenAI 帮助 · dot 入门指南 · \url{https://help.openai.com/zh-hans-cn/articles/20001530-getting-started-with-your-dot}\par
+  持久化与检查点示例 · \url{https://docs.langchain.com/oss/python/langgraph/persistence}\par
+}
+\expandafter\def\csname seminarNotes42\endcsname{%
+  例子假设周报允许自动起草，但正式发布需要用户批准。权限控制约束动作，审计记录支持事后追踪，验收从权威来源独立验证交付物。例如，工具回报写入成功后，独立复算仍能发现报告把相对降幅误写成 1\%。批量评测时可预先固定任务、预算、故障位置及指标分母。\par
+  参考资料\par
+  Codex 安全与审批 · \url{https://developers.openai.com/codex/agent-approvals-security/}\par
+  Agent 评测与任务结果 · \url{https://www.anthropic.com/research/demystifying-evals-for-ai-agents}\par
+}
+\expandafter\def\csname seminarNotes43\endcsname{%
+  画面为 Anthropic 官网公开的 Claude Science 演示界面，裁去了外部装饰边框。中央为项目生成的研究图，图上的标记对应对图形标签的反馈。右侧是该图的 Code 视图，可见输入 CSV 文件、绘图代码、Download script 与 Execution Log 等入口。现场可先指研究图，再指右侧的输入和脚本，说明科研交付为什么需要可复核的生成过程。此页展示产品演示的工作台，不代表实际运行了这项分析。\par
+  参考资料\par
+  \url{https://www.anthropic.com/news/claude-science-ai-workbench}\par
+  截图原始文件 · \url{https://assets.claude.com/b79bd79ec4e9d31661ddbae3d528d14c35029f67.jpg}\par
+  产品入口说明 · \url{https://claude.com/changelog/claude-science-moving-into-claude}\par
+}
+\expandafter\def\csname seminarNotes44\endcsname{%
+  原图展示 Darwin Gödel Machine 的版本档案、父代选择、自我修改和编程任务评测。绿色路径产出对 Agent 自身代码的修改；蓝色路径让候选版本执行下游编程任务。符合基本有效性条件的版本进入档案，后续可以再次被选中。这个循环展示自我修改的机制。若要验证递归改进能力，另用固定目标副本，给初代和新版本相同预算，比较它们作为改进器产生的增益。DGM 的任务成绩本身不能单独回答后一问题。\par
+  参考资料\par
+  \url{https://sakana.ai/dgm/}\par
+  DGM 概念图 · \url{https://sakana.ai/assets/dgm/dgm-conceptual.png}\par
+  DGM 论文 · \url{https://arxiv.org/abs/2505.22954}\par
+  改进能力的对照检验 · \url{https://arxiv.org/abs/2612.06167}\par
+}
+\expandafter\def\csname seminarNotes45\endcsname{%
+  建议用时 40 秒。Orca 是桌面开发工作台，可以管理同一仓库的多个工作现场和多个 Agent。先介绍代码状态如何隔离，再演示直接交接与编排委派，最后通过本机现有的 DotGroup 看定向沟通和交付证据。全章截图来自 OrcaLearning 与 DotGroup 的已有状态。\par
+  参考资料\par
+  Orca 桌面工作台 · \url{https://orca.dev/docs}\par
+  Orca worktrees · \url{https://orca.dev/docs/model/worktrees}\par
+}
+\expandafter\def\csname seminarNotes46\endcsname{%
+  建议用时 1 分 20 秒。图中展示两个关联到同一仓库的 worktree。它们共享对象库、提交历史和普通分支引用，每个工作目录各有自己的 HEAD、暂存区和检出的文件。通常让每个 worktree 检出不同分支；Git 默认阻止同一分支在多个 worktree 同时检出。修改工作文件或使用 git add 仅改变对应工作区的现场；创建的新提交保存在共享对象库中。worktree 隔离工作文件，不会自动消除最终合并时的冲突。\par
+  参考资料\par
+  Git 官方文档 · \url{https://git-scm.com/docs/git-worktree}\par
+  Orca 工作区 · \url{https://orca.dev/docs/model/worktrees}\par
+}
+\expandafter\def\csname seminarNotes47\endcsname{%
+  建议用时 1 分 10 秒。实拍来自本机 Orca 1.4.299 的 OrcaLearning 项目。先看侧栏中同一仓库下的 master 和 Docs orca codex image，然后比较依次选择两个工作区时对应的 Agent 标签和 Git 变更计数。数字为截图当时的界面状态。独立工作目录可以并行开发；整个仓库的普通分支引用和对象仍共享。为保护隐私，本页只保留项目侧栏、标签及变更计数。\par
+  参考资料\par
+  Orca 工作区 · \url{https://orca.dev/docs/model/worktrees}\par
+  Git 官方文档 · \url{https://git-scm.com/docs/git-worktree}\par
+}
+\expandafter\def\csname seminarNotes48\endcsname{%
+  建议用时 1 分 10 秒。在本机已有的 Antigravity 会话“多 Agent 协同逻辑与用法”中，打开了 Hand off to agent 对话框。当前中文版显示“交给其他代理”，支持选择接手 Agent 和传递的上下文。确认后 Orca 才会创建新会话并放入有限的交接上下文，原会话保留。制作时只查看并取消了该选择器。右侧是讲解用的交接样例，不是本机执行记录。交接时带上工作区、分支与可复查证据。\par
+  参考资料\par
+  Orca 会话交接 · \url{https://orca.dev/docs/agents/codex\#hand-off-to-another-agent}\par
+  Orca 原生聊天 · \url{https://orca.dev/docs/agents/native-chat}\par
+}
+\expandafter\def\csname seminarNotes49\endcsname{%
+  建议用时 1 分 30 秒。左图来自 OrcaLearning 已有的 workflows/impl-report.playbook.md，是一份编排定义：impl 由 Codex 实现，research 可并行检索，report 依赖 impl，并在决策门通过后继续。不要把阶段表本身当作某一次派发成功的证明。Task 保存任务契约及其依赖，Dispatch 是一次派发尝试。worker\_done 带任务与派发标识，回报结论及证据。下方的“实现→验证”是独立的教学示意。\par
+  参考资料\par
+  Orca 任务编排 · \url{https://orca.dev/docs/cli/orchestration}\par
+  本机资料：OrcaLearning / workflows/impl-report.playbook.md（已有项目文件）。\par
+}
+\expandafter\def\csname seminarNotes50\endcsname{%
+  建议用时 1 分 05 秒。截图取自本机名为 DotGroup 的 Orca Bot 群组。左侧是群与成员，中间显示发问方向及响应者，右侧是群主页的事项摘要。用 @ 指向希望回应的 Bot。例如截图上“科研项目追踪 向 Spark 提问”，其下显示 Spark 的响应记录；反向提问也是独立的一条。截图已裁去消息正文、账户和无关项目，未向群组发送消息。\par
+  参考资料\par
+  Orca Bot 与群组 · \url{https://orca.dev/docs/bots}\par
+}
+\expandafter\def\csname seminarNotes51\endcsname{%
+}

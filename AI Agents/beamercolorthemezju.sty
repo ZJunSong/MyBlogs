@@ -1,0 +1,106 @@
+% Copyright (c) 2026 Wang Yang (王阳) and contributors
+% SPDX-License-Identifier: CC-BY-SA-4.0
+% Adapted from HUST Beamer v0.7.1 for Zhejiang University slides.
+% Institutional marks are excluded from the code license. See NOTICE.md.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamercolorthemezju}[2026/12/15 ZJU colors]
+
+\mode<presentation>
+
+% Colors follow the local seminar slides. The university marks are separate assets.
+\definecolor{ZJUBlue}{HTML}{003F88}
+\colorlet{zjublue}{ZJUBlue}
+\colorlet{ZJUFrameBlue}{ZJUBlue}
+\definecolor{ZJUFrameBlueSoft}{HTML}{23527D}
+\providecolor{zjured}{RGB}{210,11,23}
+\providecolor{zjuspacegray}{RGB}{128,128,128}
+\definecolor{ZJUFrameRule}{RGB}{174,188,201}
+\colorlet{ZJUBlueDeep}{ZJUFrameBlue}
+\definecolor{ZJURed}{RGB}{210,11,23}
+\definecolor{ZJUInk}{HTML}{18212B}
+\definecolor{ZJUText}{RGB}{49,54,60}
+\definecolor{ZJUMuted}{RGB}{101,108,116}
+\definecolor{ZJUPaper}{RGB}{249,249,247}
+\definecolor{ZJUMist}{RGB}{245,246,247}
+\definecolor{ZJUSurfaceStrong}{RGB}{235,237,239}
+\definecolor{ZJUBluePale}{RGB}{225,236,246}
+\definecolor{ZJUCode}{RGB}{247,248,249}
+\definecolor{ZJURule}{RGB}{207,211,216}
+
+% Reference-derived split-box palette. Saturated color is confined to the
+% narrow title band; the reading surface stays nearly neutral.
+\colorlet{ZJUBoxBlue}{ZJUBlue}
+\definecolor{ZJUBoxBlueWash}{RGB}{248,246,248}
+\definecolor{ZJUBoxPink}{RGB}{255,178,178}
+\definecolor{ZJUBoxPinkWash}{RGB}{254,242,237}
+\definecolor{ZJUBoxGold}{RGB}{202,151,28}
+\definecolor{ZJUAlertDeep}{RGB}{151,8,17}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=ZJUText,bg=white}
+\setbeamercolor{structure}{fg=ZJUInk}
+\setbeamercolor{alerted text}{fg=ZJURed}
+\setbeamercolor{example text}{fg=ZJUInk}
+
+% Moloch 0.3 and 2.2 read different colors for standout frames.
+\setbeamercolor{palette primary}{fg=white,bg=ZJUFrameBlue}
+\setbeamercolor{palette secondary}{fg=ZJUInk,bg=ZJUMist}
+\setbeamercolor{palette tertiary}{fg=white,bg=ZJUFrameBlue}
+\setbeamercolor{palette quaternary}{fg=white,bg=ZJUInk}
+\setbeamercolor{standout}{fg=white,bg=ZJUFrameBlue}
+
+\setbeamercolor{title}{fg=ZJUInk}
+\setbeamercolor{subtitle}{fg=ZJUMuted}
+\setbeamercolor{author}{fg=ZJUInk}
+\setbeamercolor{date}{fg=ZJUMuted}
+\setbeamercolor{institute}{fg=ZJUMuted}
+\setbeamercolor{frametitle}{fg=ZJUInk,bg=white}
+\setbeamercolor{zju page label}{fg=ZJUFrameBlueSoft,bg=white}
+\setbeamercolor{zju frame label}{fg=ZJUFrameBlueSoft,bg=white}
+\setbeamercolor{zju section label}{fg=ZJUFrameBlueSoft,bg=white}
+
+\setbeamercolor{title separator}{fg=ZJUFrameRule}
+\setbeamercolor{progress bar}{fg=ZJUFrameBlue,bg=ZJUFrameRule}
+\setbeamercolor{progress bar in head/foot}{%
+  fg=ZJUFrameBlue,bg=ZJUFrameRule}
+
+\setbeamercolor{itemize/enumerate body}{fg=ZJUText}
+\setbeamercolor{itemize/enumerate subbody}{fg=ZJUText}
+\setbeamercolor{itemize/enumerate subsubbody}{fg=ZJUMuted}
+\setbeamercolor{itemize item}{fg=ZJUInk}
+\setbeamercolor{itemize subitem}{fg=ZJUMuted}
+\setbeamercolor{itemize subsubitem}{fg=ZJUMuted}
+\setbeamercolor{enumerate item}{fg=ZJUInk}
+\setbeamercolor{enumerate subitem}{fg=ZJUMuted}
+\setbeamercolor{enumerate subsubitem}{fg=ZJUMuted}
+\setbeamercolor{description item}{fg=ZJUInk}
+\setbeamercolor{zju item title}{fg=ZJUInk}
+\setbeamercolor{zju item note}{fg=ZJUMuted}
+
+\setbeamercolor{block title}{fg=white,bg=ZJUBoxBlue}
+\setbeamercolor{block body}{fg=ZJUText,bg=ZJUBoxBlueWash}
+\setbeamercolor{block title example}{fg=ZJUInk,bg=ZJUBoxPink}
+\setbeamercolor{block body example}{fg=ZJUText,bg=ZJUBoxPinkWash}
+\setbeamercolor{block title alerted}{fg=ZJUAlertDeep,bg=ZJUBoxPink}
+\setbeamercolor{block body alerted}{fg=ZJUText,bg=ZJUBoxPinkWash}
+
+\setbeamercolor{section in toc}{fg=ZJUInk,bg=white}
+\setbeamercolor{section number projected}{fg=ZJUFrameBlue,bg=white}
+\setbeamercolor{footline}{fg=ZJUMuted,bg=white}
+\setbeamercolor{page number in head/foot}{fg=ZJUFrameBlue,bg=white}
+\setbeamercolor{section page}{fg=white,bg=ZJUFrameBlue}
+
+\setbeamercolor{zju kicker}{fg=ZJUInk}
+\setbeamercolor{zju metric card}{fg=ZJUInk,bg=white}
+\setbeamercolor{zju metric}{fg=ZJUInk}
+\setbeamercolor{zju metric label}{fg=ZJUMuted}
+\setbeamercolor{zju metric rule}{fg=ZJURule}
+\setbeamercolor{zju outline item}{fg=ZJUText,bg=white}
+\setbeamercolor{zju outline number}{fg=ZJUInk}
+\setbeamercolor{zju outline note}{fg=ZJUMuted}
+\setbeamercolor{zju closing title}{fg=white}
+\setbeamercolor{zju closing subtitle}{fg=ZJUBluePale}
+\setbeamercolor{zju closing detail}{fg=ZJUBluePale}
+
+\mode<all>
+\endinput

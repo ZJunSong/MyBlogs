@@ -1,0 +1,358 @@
+% Copyright (c) 2026 Wang Yang (王阳) and contributors
+% SPDX-License-Identifier: CC-BY-SA-4.0
+% Adapted from HUST Beamer v0.7.1 for Zhejiang University slides.
+% Institutional marks are excluded from the code license. See NOTICE.md.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerinnerthemezju}[2026/12/15 ZJU inner theme]
+
+\RequirePackage{tikz}
+
+\mode<presentation>
+
+\providecommand{\tikzexternaldisable}{}
+\providecommand{\tikzexternalenable}{}
+
+\newcommand{\zju@covergraphic}[2][]{%
+  \includegraphics[height=\paperheight,#1]{#2}}
+
+\newcommand{\zju@drawinversebrand}{%
+  \node[
+    anchor=north west,
+    xshift=\zju@margin,
+    yshift=-7mm,
+    inner sep=0pt
+  ] at (current page.north west) {\zjuwordmarkinverse[30mm]};
+}
+
+\newcommand{\zju@drawinversepagenumber}{%
+  \node[
+    anchor=south east,
+    xshift=-\zju@margin,
+    yshift=3mm,
+    text=white,
+    font=\usebeamerfont{footline}
+  ] at (current page.south east) {%
+    \bfseries\zju@displaypagenumberinverse};
+}
+
+% Cover -----------------------------------------------------------------------
+
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ZJUPaper]
+      (current page.south west) rectangle (current page.north east);
+
+    % The cover alone uses a full-height identity field. A photograph may
+    % replace its base layer, but the blue overlay and all text anchors remain
+    % unchanged so image and no-image covers share one composition.
+    \ifdefempty{\zju@coverimage}{%
+      \fill[ZJUFrameBlue]
+        (current page.south west)
+        rectangle
+        ([xshift=\zju@coverfieldwidth]current page.north west);
+    }{%
+      \begin{scope}
+        \clip
+          (current page.south west)
+          rectangle
+          ([xshift=\zju@coverfieldwidth]current page.north west);
+        \node[
+          anchor=center,
+          xshift=30mm,
+          inner sep=0pt
+        ] at (current page.west) {%
+          \ifdefempty{\zju@coverimageoptions}{%
+            \includegraphics[height=\paperheight]{\zju@coverimage}%
+          }{%
+            \expandafter\zju@covergraphic
+              \expandafter[\zju@coverimageoptions]{\zju@coverimage}%
+          }};%
+      \end{scope}
+      \fill[ZJUFrameBlue,fill opacity=.88]
+        (current page.south west)
+        rectangle
+        ([xshift=\zju@coverfieldwidth]current page.north west);
+    }%
+
+    % Compact inverse brand lockup inside the identity field.
+    \node[
+      anchor=north west,
+      xshift=\zju@margin,
+      yshift=-7mm,
+      inner sep=0pt
+    ] at (current page.north west) {\zjubrandmarkinverse[9.5mm]};
+    \node[
+      anchor=north west,
+      xshift=25mm,
+      yshift=-8.4mm,
+      inner sep=0pt
+    ] at (current page.north west) {\zjuwordmarkinverse[30mm]};
+    \node[
+      anchor=north west,
+      xshift=\zju@margin,
+      yshift=-22.5mm,
+      inner sep=0pt,
+      text=white,
+      font=\usebeamerfont{zju cover unit}
+    ] at (current page.north west) {%
+      \begin{minipage}[t]{44mm}
+        \raggedright
+        \ifdefempty{\zju@department}{\insertinstitute}{\zju@department}%
+        \ifdefempty{\zju@departmenten}{}{%
+          \\[.35mm]%
+          {\usebeamerfont{zju cover unit english}\color{white!72}%
+            \zju@departmenten}}%
+        \par
+      \end{minipage}%
+    };
+
+    % Editorial content field: one shared left anchor and an 80 mm measure.
+    \node[
+      anchor=north west,
+      xshift=70mm,
+      yshift=-18.5mm,
+      text width=80mm,
+      align=left,
+      inner sep=0pt
+    ] at (current page.north west) {%
+      {\usebeamerfont{zju cover event}\color{ZJUFrameBlueSoft}%
+        \ifdefempty{\zju@event}{学术报告}{\zju@event}%
+        \ifdefempty{\zju@eventen}{}{%
+          \hspace{1.4mm}{\color{ZJUFrameRule}/}\hspace{1.4mm}%
+          {\color{ZJUMuted}\zju@eventen}}%
+        \par}%
+    };
+    \node[
+      anchor=north west,
+      xshift=70mm,
+      yshift=-26.5mm,
+      text width=80mm,
+      align=left,
+      inner sep=0pt
+    ] at (current page.north west) {%
+      \raggedright
+      {\usebeamerfont{title}\color{ZJUInk}\inserttitle\par}%
+      \ifx\insertsubtitle\@empty\else
+        \vspace{2mm}%
+        {\usebeamerfont{subtitle}\color{ZJUMuted}%
+          \hyphenpenalty=10000\exhyphenpenalty=10000%
+          \insertsubtitle\par}%
+      \fi
+    };
+
+    \node[
+      anchor=south west,
+      xshift=\zju@margin,
+      yshift=15mm,
+      text width=\dimexpr\zju@coverfieldwidth-2\zju@margin\relax,
+      align=left,
+      inner sep=0pt,
+      text=white,
+      font=\usebeamerfont{author}
+    ] at (current page.south west) {\insertauthor};
+    \node[
+      anchor=south west,
+      xshift=\zju@margin,
+      yshift=9mm,
+      inner sep=0pt,
+      text=ZJUBluePale,
+      font=\usebeamerfont{date}
+    ] at (current page.south west) {\insertdate};
+  \end{tikzpicture}%
+}
+
+% Outline ---------------------------------------------------------------------
+
+\newenvironment{zjuoutlinepage}[1][汇报结构]{%
+  \setbeamercolor{zju outline number}{fg=ZJUFrameBlue}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+    \node[
+      anchor=north west,
+      xshift=\zju@margin,
+      yshift=-7mm,
+      text=ZJUFrameBlueSoft,
+      font=\usebeamerfont{zju page label}
+    ] at (current page.north west) {OVERVIEW};
+    \node[
+      anchor=north west,
+      xshift=\zju@margin,
+      yshift=-12.5mm,
+      text width=\zju@contentwidth,
+      align=left,
+      inner sep=0pt,
+      text=ZJUInk,
+      font=\usebeamerfont{section title}
+    ] at (current page.north west) {#1};
+    \zju@drawlightpagenumber
+  \end{tikzpicture}%
+  \par\vspace*{28mm}%
+  \noindent
+  \begin{minipage}[t]{\linewidth}
+}{%
+  \end{minipage}%
+}
+
+% Section and closing pages ----------------------------------------------------
+
+\setbeamertemplate{section page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ZJUFrameBlue]
+      (current page.south west) rectangle (current page.north east);
+    \zju@drawinversebrand
+    \zju@drawinversepagenumber
+
+    \node[
+      anchor=north west,
+      xshift=\zju@margin,
+      yshift=-31mm,
+      text=ZJUBluePale,
+      font=\usebeamerfont{zju section label}
+    ] at (current page.north west) {%
+      章节\hspace{1.5mm}/\hspace{1.5mm}%
+      \zju@twodigits{\insertsectionnumber}};
+
+    \node[
+      anchor=north west,
+      xshift=\zju@margin,
+      yshift=-38mm,
+      text width=115mm,
+      align=left,
+      inner sep=0pt,
+      text=white,
+      font=\usebeamerfont{section title}
+    ] (zju@sectiontitle) at (current page.north west) {\insertsectionhead};
+
+    \ifdefempty{\zju@sectionnote}{}{%
+      \node[
+        anchor=north west,
+        text width=100mm,
+        align=left,
+        inner sep=0pt,
+        text=ZJUBluePale,
+        font=\usebeamerfont{zju section note}
+      ] at ([yshift=-8mm]zju@sectiontitle.south west) {\zju@sectionnote};
+    }%
+  \end{tikzpicture}%
+  \global\let\zju@sectionnote\@empty
+}
+
+% Standout frames use the same inverse family as section pages. Drawing only
+% on standout frames keeps normal background canvases user-customizable.
+\setbeamertemplate{background}{%
+  \ifbool{moloch@standout}{%
+    \tikzexternaldisable
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[ZJUFrameBlue]
+        (current page.south west) rectangle (current page.north east);
+      \zju@drawinversebrand
+      \zju@drawinversepagenumber
+    \end{tikzpicture}%
+    \tikzexternalenable
+  }{}%
+}
+
+% Lists, contents, and surfaces ------------------------------------------------
+
+\setbeamertemplate{itemize item}{%
+  \raise0.1ex\hbox{%
+    \usebeamercolor[fg]{itemize item}%
+    \fontsize{9.5}{9.5}\selectfont\textbullet}}
+\setbeamertemplate{itemize subitem}{%
+  \raise0.1ex\hbox{%
+    \usebeamercolor[fg]{itemize subitem}%
+    \fontsize{7.5}{7.5}\selectfont\textbullet}}
+\setbeamertemplate{itemize subsubitem}{%
+  \raise0.1ex\hbox{%
+    \usebeamercolor[fg]{itemize subsubitem}%
+    \fontsize{6}{6}\selectfont\textbullet}}
+\setbeamertemplate{enumerate item}{%
+  \usebeamerfont*{enumerate item}%
+  \usebeamercolor[fg]{enumerate item}%
+  \ifnum\value{enumi}<10 0\fi\arabic{enumi}}
+\setbeamertemplate{enumerate subitem}{%
+  \usebeamerfont*{enumerate subitem}%
+  \usebeamercolor[fg]{enumerate subitem}\alph{enumii}}
+\setbeamertemplate{enumerate subsubitem}{%
+  \usebeamerfont*{enumerate subsubitem}%
+  \usebeamercolor[fg]{enumerate subsubitem}\roman{enumiii}}
+\setbeamertemplate{description item}{%
+  \usebeamerfont*{description item}%
+  \usebeamercolor[fg]{description item}\insertdescriptionitem}
+
+\setbeamertemplate{itemize/enumerate body begin}{%
+  \setlength{\topsep}{0.5mm}%
+  \setlength{\partopsep}{0pt}%
+  \setlength{\itemsep}{1.25mm}%
+  \setlength{\parsep}{0pt}%
+}
+\setbeamertemplate{itemize/enumerate subbody begin}{%
+  \setlength{\topsep}{0.6mm}%
+  \setlength{\partopsep}{0pt}%
+  \setlength{\itemsep}{0.65mm}%
+  \setlength{\parsep}{0pt}%
+}
+\setbeamertemplate{itemize/enumerate subsubbody begin}{%
+  \setlength{\topsep}{0.4mm}%
+  \setlength{\partopsep}{0pt}%
+  \setlength{\itemsep}{0.4mm}%
+  \setlength{\parsep}{0pt}%
+}
+
+\setlength{\leftmargini}{5.5mm}
+\setlength{\leftmarginii}{4.2mm}
+\setlength{\leftmarginiii}{3.6mm}
+
+\setbeamertemplate{section in toc}{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=1.5mm]{section in toc}%
+    \makebox[11mm][l]{%
+      {\color{ZJUFrameBlue}\bfseries
+        \zju@twodigits{\inserttocsectionnumber}}}%
+    \inserttocsection
+  \end{beamercolorbox}%
+  \vspace{1.2mm}%
+}
+
+% Split-band content boxes: a narrow semantic title band sits directly on
+% a pale reading surface. Both families stay square, flat, and shadow-free.
+\newcommand{\zju@blockbegin}[3]{%
+  \par
+  \setbeamercolor{itemize item}{fg=#3}%
+  \setbeamercolor{enumerate item}{fg=#3}%
+  \setbeamercolor{itemize subitem}{fg=ZJUMuted}%
+  \setbeamercolor{enumerate subitem}{fg=ZJUMuted}%
+  \ifdefempty{\insertblocktitle}{}{%
+    \begin{beamercolorbox}[
+      wd=\linewidth,
+      sep=0.9mm,
+      leftskip=0.5mm,
+      rightskip=0.5mm
+    ]{#1}%
+      \usebeamerfont*{block title}%
+      \usebeamercolor[fg]{#1}%
+      \insertblocktitle\par
+    \end{beamercolorbox}%
+    \nointerlineskip\vskip-0.3pt%
+  }%
+  \begin{beamercolorbox}[wd=\linewidth,sep=2.4mm]{#2}%
+    \usebeamerfont{block body}\usebeamercolor[fg]{#2}%
+}
+\newcommand{\zju@blockend}{%
+  \end{beamercolorbox}%
+  \vskip0.8ex%
+}
+
+\setbeamertemplate{block begin}{%
+  \zju@blockbegin{block title}{block body}{ZJUBoxGold}}
+\setbeamertemplate{block end}{\zju@blockend}
+\setbeamertemplate{block alerted begin}{%
+  \zju@blockbegin{%
+    block title alerted}{block body alerted}{ZJUAlertDeep}}
+\setbeamertemplate{block alerted end}{\zju@blockend}
+\setbeamertemplate{block example begin}{%
+  \zju@blockbegin{%
+    block title example}{block body example}{ZJUBoxGold}}
+\setbeamertemplate{block example end}{\zju@blockend}
+
+\mode<all>
+\endinput
